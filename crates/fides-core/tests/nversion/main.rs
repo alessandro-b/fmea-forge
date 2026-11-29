@@ -8,8 +8,8 @@
 //! tabulated evaluation in `alt_b`) and live only under tests/ — they never
 //! ship. Agreement is coherence, not correctness: the golden suite remains
 //! the authority (§4.1). A further, fully independent cross-implementation
-//! exists outside this crate (`tools/verify-prototype/fides_verify.py`,
-//! Python), which reproduced the reference tool at machine precision.
+//! exists outside this repository (a Python prototype), which reproduced
+//! the reference implementation at machine precision.
 //!
 //! Chains under test:
 //! 1. Thermal-cycling solder-joint chain (Norris-Landzberg, FIDES 2009).

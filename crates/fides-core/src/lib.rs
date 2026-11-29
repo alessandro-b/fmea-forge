@@ -2,11 +2,9 @@
 //!
 //! Pure functions over the `model` types: no I/O, no serde, deterministic
 //! bit-for-bit (sequential f64 arithmetic, fixed iteration order). Every
-//! formula carries a citation `extracted/<file>#p.NN` pointing into the
-//! VERIFIED extraction of the Guide (FIDES 2009, user sign-off
-//! 2026-03-21); the Guide page NN is the ultimate authority. The
-//! implemented model is specified and signed in `SPEC-CALC.md`; the eight+
-//! settled interpretations live in SPEC-CALC §9 and `docs/discrepancies/`.
+//! formula and constant table is transcribed from the FIDES 2009 Guide,
+//! which remains the ultimate authority. The settled readings of
+//! ambiguous Guide passages live in `docs/discrepancies/`.
 //!
 //! Module map (mirrors the Guide's structure, brief §6):
 //! - [`stress`] — the five common acceleration building blocks (Guide §II.2)

@@ -20,8 +20,8 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-license = "Proprietary"
-authors = ["fmea-forge"]
+license = "AGPL-3.0-or-later"
+authors = ["Alessandro Berruti"]
 
 [workspace.dependencies]
 thiserror = "1"

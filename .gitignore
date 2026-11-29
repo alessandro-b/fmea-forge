@@ -1,17 +1,16 @@
-# --- Local reference material: never distribute, never commit ---
-reference/*.pdf
+# --- Licensed / private material: never distribute, never commit ---
+# The FIDES Guide, its working copies, the golden cases computed with the
+# reference implementation and third-party worked examples are licensed
+# content. Keep them under private/ (or the paths below) on the local
+# machine only.
+private/
 reference/extracted/
+reference/golden/
 rsources/
 local-archives/
-
-# --- Not part of the tracked source tree ---
-# Documentation and one-shot dev tooling stay local.
-docs/
 tools/
-README.md
 SPEC-CALC.md
-reference/SCOPE.md
-examples/*/README.md
+*.pdf
 
 # Rust build output
 target/
