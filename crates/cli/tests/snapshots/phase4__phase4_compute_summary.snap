@@ -1,0 +1,10 @@
+---
+source: crates/cli/tests/phase4.rs
+expression: summary
+---
+λ computed for 9 components; λ system = 81.540134 FIT
+FMEA: 2 blocks, 3 functions, 4 failure modes, 6 causes
+highest RPN 126 on cause 'CTRL.F2.M1.C2' (λ 1.8746 FIT → O 2)
+FMEDA: λ_item 56.6718 FIT (6 entries, unclassified 10.3326 FIT)
+SPFM 91.19% | LFM 93.45% (ISO C.6; simplified 94.03%) | PMHF 4.997e-9 /h
+ASIL B targets: SPFM ≥90% PASS | LFM ≥60% PASS | PMHF <1e-7/h PASS

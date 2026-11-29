@@ -1,0 +1,165 @@
+# FMEA for the LDO + status-LED demo board (schema fmea/v1).
+#
+# Two blocks: the regulation chain (U1 + C1/C2) and the indication chain
+# (green "power OK" LED and red "error" LED with their series resistors).
+# Failure-mode shares follow the reference catalogue (`fmea-forge fmea
+# modes`); LEDs have no per-mode split in the catalogue, so each LED cause
+# takes the whole component (share 1.0). Severities and detections are
+# EXAMPLE engineering judgments for the demo, not company rules.
+
+schema: fmea/v1
+
+# FMEDA (docs/fmeda-spec.md). Safety goal for the demo: "the 3.3 V rail
+# shall not leave its window undetected". The de-energised state is safe
+# (rail loss = SD), the load's rail-window supervisor drives the red
+# error LED (the safety mechanism), and the indication chain itself can
+# only fail latently (SU). The declared dual point pairs the dominant
+# dangerous fault (LDO drift) with the latent error-LED chain
+# (D2 + R2's open share = 0.6707 FIT).
+fmeda:
+  asil: B
+  lifetime_hours: 131400
+  dual_points:
+    - name: "Rail drift vs error-LED indication"
+      mission_dpf_fit: 24.7164
+      sm_dpf_latent_fit: 0.6707
+
+occurrence_mapping:
+  # EXAMPLE calibration: 15 calendar years of service.
+  # Replace `source` with the company rule that fixes these thresholds.
+  source: "Internal example calibration v1 (docs/lambda-to-occurrence.md) - NOT a standards table"
+  service_life_hours: 131400
+  thresholds:  # [occurrence class, min ppm over service life]
+    - [10, 100000]
+    - [9, 50000]
+    - [8, 20000]
+    - [7, 10000]
+    - [6, 5000]
+    - [5, 2000]
+    - [4, 1000]
+    - [3, 500]
+    - [2, 100]
+
+blocks:
+  - id: REG
+    name: "Regulation"
+    description: "3.3 V LDO with input/output ceramic capacitors"
+  - id: IND
+    name: "Indication"
+    description: "Green power-OK LED and red error LED with series resistors"
+
+functions:
+  - id: REG.F1
+    block_id: REG
+    name: "Provide regulated 3.3 V"
+  - id: IND.F1
+    block_id: IND
+    name: "Indicate power OK (green LED)"
+  - id: IND.F2
+    block_id: IND
+    name: "Indicate error (red LED)"
+
+failure_modes:
+  - id: REG.F1.M1
+    function_id: REG.F1
+    name: "No output voltage"
+    effect: "Board unpowered - total loss of function"
+    severity: 8
+  - id: REG.F1.M2
+    function_id: REG.F1
+    name: "Output out of tolerance"
+    effect: "Downstream logic erratic, possible resets"
+    severity: 6
+  - id: IND.F1.M1
+    function_id: IND.F1
+    name: "Power LED dark with rail OK"
+    effect: "Operator misled about the equipment state"
+    severity: 3
+  - id: IND.F2.M1
+    function_id: IND.F2
+    name: "Error LED cannot light"
+    effect: "A fault is present but never signalled"
+    severity: 5
+
+causes:
+  - id: REG.F1.M1.C1
+    mode_id: REG.F1.M1
+    name: "LDO no output"
+    components:
+      - { reference: U1, share: 0.23 }   # IC no-output share
+    prevention_control: "Qualified device, thermal derating"
+    detection_control: "EOL functional test"
+    detection: 4
+    fmeda: { classification: SD, coverage: 0.99, mechanism: "de-energised safe state, power LED dark" }
+  - id: REG.F1.M1.C2
+    mode_id: REG.F1.M1
+    name: "Input capacitor short circuit"
+    components:
+      - { reference: C1, share: 0.49 }   # ceramic SC share
+    prevention_control: "Voltage derating (v_ratio 0.25)"
+    detection_control: "EOL functional test"
+    detection: 4
+    fmeda: { classification: SD, coverage: 0.99, mechanism: "de-energised safe state, power LED dark" }
+  - id: REG.F1.M1.C3
+    mode_id: REG.F1.M1
+    name: "Output capacitor short circuit"
+    components:
+      - { reference: C2, share: 0.49 }
+    prevention_control: "Voltage derating (v_ratio 0.33)"
+    detection_control: "EOL functional test"
+    detection: 4
+    fmeda: { classification: SD, coverage: 0.99, mechanism: "de-energised safe state, power LED dark" }
+  - id: REG.F1.M2.C1
+    mode_id: REG.F1.M2
+    name: "LDO improper output (drift, oscillation)"
+    components:
+      - { reference: U1, share: 0.77 }   # IC improper-output share
+    prevention_control: "Stability margin per datasheet ESR window"
+    detection_control: "In-circuit test measures the rail"
+    detection: 6
+    fmeda: { classification: DD, coverage: 0.90, mechanism: "rail-window supervisor lights the error LED" }
+  - id: REG.F1.M2.C2
+    mode_id: REG.F1.M2
+    name: "Output capacitor open (loss of stability margin)"
+    components:
+      - { reference: C2, share: 0.22 }   # ceramic OC share
+    prevention_control: "Type I/II dielectric selection"
+    detection_control: "None at EOL; field symptom only"
+    detection: 8
+    fmeda: { classification: DU, mechanism: "" }   # oscillation stays inside the supervisor window
+  - id: IND.F1.M1.C1
+    mode_id: IND.F1.M1
+    name: "Green LED failure"
+    components:
+      - { reference: D1, share: 1.0 }    # no per-mode split for LEDs
+    prevention_control: "IF derated to 40% of rating"
+    detection_control: "Visible immediately to the operator"
+    detection: 2
+    fmeda: { classification: SU, mechanism: "" }   # indication only, no safety effect
+  - id: IND.F1.M1.C2
+    mode_id: IND.F1.M1
+    name: "Green LED series resistor open"
+    components:
+      - { reference: R1, share: 0.59 }   # chip resistor OC share
+    prevention_control: "Power derating (p_ratio 0.10)"
+    detection_control: "Visible immediately to the operator"
+    detection: 2
+    fmeda: { classification: SU, mechanism: "" }
+  - id: IND.F2.M1.C1
+    mode_id: IND.F2.M1
+    name: "Red LED failure"
+    components:
+      - { reference: D2, share: 1.0 }
+    prevention_control: "IF derated to 40% of rating"
+    detection_control: "None - latent until an error occurs (lamp test would fix this)"
+    detection: 8
+    fmeda: { classification: SU, mechanism: "" }   # LATENT: defeats the safety mechanism
+  - id: IND.F2.M1.C2
+    mode_id: IND.F2.M1
+    name: "Red LED series resistor open"
+    components:
+      - { reference: R2, share: 0.59 }
+    prevention_control: "Power derating (p_ratio 0.10)"
+    detection_control: "None - latent until an error occurs"
+    detection: 8
+    fmeda: { classification: SU, mechanism: "" }   # LATENT: defeats the safety mechanism

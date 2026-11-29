@@ -1,0 +1,10 @@
+---
+source: crates/cli/tests/phase2.rs
+expression: lines
+---
+CTRL.F1.M1.C1: lambda=22.602900 ppm=2965.615 O=5 RPN=120
+CTRL.F2.M1.C1: lambda=16.871673 ppm=2214.482 O=5 RPN=70
+CTRL.F2.M1.C2: lambda=1.874630 ppm=246.296 O=2 RPN=126
+PSU.F1.M1.C1: lambda=1.284108 ppm=168.718 O=2 RPN=64
+PSU.F1.M1.C2: lambda=0.322560 ppm=42.384 O=1 RPN=32
+PSU.F1.M2.C1: lambda=3.383264 ppm=444.462 O=2 RPN=72

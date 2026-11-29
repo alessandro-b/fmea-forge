@@ -1,0 +1,10 @@
+---
+source: crates/cli/tests/example_ldo_led.rs
+expression: summary
+---
+λ computed for 7 components; λ system = 49.081066 FIT
+FMEA: 2 blocks, 3 functions, 4 failure modes, 9 causes
+highest RPN 180 on cause 'REG.F1.M2.C1' (λ 24.7164 FIT → O 5)
+FMEDA: λ_item 49.0811 FIT (9 entries, unclassified 5.6921 FIT)
+SPFM 90.28% | LFM 96.63% (ISO C.6; simplified 96.96%) | PMHF 4.770e-9 /h
+ASIL B targets: SPFM ≥90% PASS | LFM ≥60% PASS | PMHF <1e-7/h PASS

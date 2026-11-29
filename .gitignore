@@ -1,0 +1,33 @@
+# --- Local reference material: never distribute, never commit ---
+reference/*.pdf
+reference/extracted/
+rsources/
+local-archives/
+
+# --- Not part of the tracked source tree ---
+# Documentation and one-shot dev tooling stay local.
+docs/
+tools/
+README.md
+SPEC-CALC.md
+reference/SCOPE.md
+examples/*/README.md
+
+# Rust build output
+target/
+
+# Editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Python tooling caches
+__pycache__/
+*.pyc
+
+# Secrets must never be committed: API keys live only in the environment
+# at runtime, never in the repository.
+.env
+.env.*
+*.key

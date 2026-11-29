@@ -1,0 +1,39 @@
+# fmea-forge workspace — Phase 1: FIDES 2009 engine + CLI.
+#
+# Layout per the project brief section 2.4:
+#   crates/model      - domain data model (typed units, mission profile, BOM item)
+#   crates/fides-core - the calculation engine (pure functions, no I/O)
+#   crates/cli        - `fmea-forge` binary (BOM CSV + profile YAML -> report)
+# crates/storage (SQLite) arrives in Phase 2; crates/harness (AI) in Phase 3.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/model",
+    "crates/fides-core",
+    "crates/fmea-core",
+    "crates/storage",
+    "crates/harness",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Proprietary"
+authors = ["fmea-forge"]
+
+[workspace.dependencies]
+thiserror = "1"
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+serde_json = "1"
+csv = "1"
+clap = { version = "4", features = ["derive"] }
+proptest = "1"
+insta = { version = "1", features = ["json"] }
+
+[profile.release]
+# Determinism note: we rely on plain sequential f64 arithmetic; no fast-math
+# style flags are ever enabled (brief section 2.1: bit-for-bit reproducibility).
+opt-level = 3

@@ -1,0 +1,31 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "fmea-forge"
+path = "src/main.rs"
+
+[dependencies]
+model = { path = "../model", features = ["serde"] }
+fides-core = { path = "../fides-core" }
+fmea-core = { path = "../fmea-core" }
+storage = { path = "../storage" }
+harness = { path = "../harness" }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+serde_json = { workspace = true }
+csv = { workspace = true }
+clap = { workspace = true }
+rust_xlsxwriter = "0.79"
+# Local web UI (fmea-forge ui): minimal synchronous HTTP server, bound to
+# 127.0.0.1 only — nothing is ever exposed to the network.
+tiny_http = "0.12"
+
+[dev-dependencies]
+insta = { workspace = true }
+ureq = { version = "2", features = ["json"] }
+tempfile = "3"
+zip = { version = "2", default-features = false, features = ["deflate"] }

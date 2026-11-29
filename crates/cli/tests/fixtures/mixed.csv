@@ -1,0 +1,9 @@
+reference,family,subtype,appendix,placement,quantity,qa_manufacturer,qa_component,ra_component,epsilon,pins,elements,network_size,layers,connections,contacts,mating_cycles_per_year,t_max_manufacturer_c,n_dt,n_st,switch_type,pi_process_asic,rise_c,p_ratio,v_ratio,i_ratio,u_ratio,manoeuvres_per_hour,i_out_ratio
+GA1,ECAS,ECIC_06,ECAS_03,digital-non-interface,1,2,2,2,3,64,,,,,,,,,,,2.5,20,,,,,,
+LED1,ECLE,ECLE_03,ECLE_16,digital-interface,3,2,2,2,3,,1,,,,,,,,,,,10,,,,,,
+OK1,ECOP,ECOP_02,ECOP_04,analog-low-non-interface,1,2,2,2,3,,1,,,,,,,,,,,10,,,,,,
+F1,ECFU,,,analog-power-interface,1,2,2,,3,,,,,,,,,,,,,,,,0.5,,,
+CT1,ECTC,ECTC_05,,analog-power-non-interface,2,2,2,,3,,,,,,,,,,,,,,,0.4,,,,
+K1,ECRL,ECRL_01,ECRL_16,analog-power-interface,1,2,2,2,3,,,,,,,,,1,0,,,45,,0.5,0.5,1,1,
+SW1,ECSW,ECSW_01,ECSW_46,analog-low-non-interface,1,2,2,2,3,,,,,,,,,0,1,ECSW_49,,,,0.5,0.5,,1,
+RN1,ECRE,ECRE_07,,digital-non-interface,1,2,2,2,3,,,8,,,,,,,,,,,0.2,,,,,

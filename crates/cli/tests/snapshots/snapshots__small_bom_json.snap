@@ -1,0 +1,143 @@
+---
+source: crates/cli/tests/snapshots.rs
+expression: report.to_json()
+---
+{
+  "meta": {
+    "engine": "fides-core",
+    "engine_version": "0.1.0",
+    "methodology": "FIDES 2009 Edition A (September 2010)",
+    "profile_name": "Industrial gateway - example year",
+    "phase_count": 12,
+    "validation_status": "Validated (33 golden cases, private validation suite)"
+  },
+  "components": [
+    {
+      "reference": "R1",
+      "quantity": 10,
+      "lambda_unit_fit": 0.05622413348472881,
+      "lambda_total_fit": 0.5622413348472881,
+      "thermal": 0.0,
+      "thermal_cycling": 0.053555602980706836,
+      "mechanical": 0.0008509624127805146,
+      "humidity": 0.0001098495654001946,
+      "thermo_electrical": 0.0017077185258412607,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "C1",
+      "quantity": 4,
+      "lambda_unit_fit": 2.892372585313542,
+      "lambda_total_fit": 11.569490341254168,
+      "thermal": 0.0,
+      "thermal_cycling": 1.0311875482942348,
+      "mechanical": 0.30716447308101297,
+      "humidity": 0.0,
+      "thermo_electrical": 1.5540205639382942,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "C2",
+      "quantity": 1,
+      "lambda_unit_fit": 2.422845534423293,
+      "lambda_total_fit": 2.422845534423293,
+      "thermal": 0.0,
+      "thermal_cycling": 0.8906048722083927,
+      "mechanical": 0.09865405481639658,
+      "humidity": 0.0,
+      "thermo_electrical": 1.4335866073985035,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": true
+    },
+    {
+      "reference": "U1",
+      "quantity": 1,
+      "lambda_unit_fit": 22.602900405042284,
+      "lambda_total_fit": 22.602900405042284,
+      "thermal": 22.27084269060805,
+      "thermal_cycling": 0.23493449138084924,
+      "mechanical": 0.0027881364538906764,
+      "humidity": 0.09433508659949509,
+      "thermo_electrical": 0.0,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "D1",
+      "quantity": 2,
+      "lambda_unit_fit": 1.2913658588412453,
+      "lambda_total_fit": 2.5827317176824907,
+      "thermal": 1.255936076208476,
+      "thermal_cycling": 0.027029530322883848,
+      "mechanical": 0.0006418722293839783,
+      "humidity": 0.007758380080501767,
+      "thermo_electrical": 0.0,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "L1",
+      "quantity": 1,
+      "lambda_unit_fit": 0.7680006595628528,
+      "lambda_total_fit": 0.7680006595628528,
+      "thermal": 0.0,
+      "thermal_cycling": 0.5027225673345896,
+      "mechanical": 0.11902603312382548,
+      "humidity": 0.0,
+      "thermo_electrical": 0.14625205910443762,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "X1",
+      "quantity": 1,
+      "lambda_unit_fit": 18.746302954988636,
+      "lambda_total_fit": 18.746302954988636,
+      "thermal": 0.0,
+      "thermal_cycling": 8.85427539072789,
+      "mechanical": 1.8230380802838544,
+      "humidity": 0.2539497117532568,
+      "thermo_electrical": 7.815039772223631,
+      "chemical": 0.0,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "CN1",
+      "quantity": 1,
+      "lambda_unit_fit": 15.608043250078499,
+      "lambda_total_fit": 15.608043250078499,
+      "thermal": 7.514004310773628,
+      "thermal_cycling": 0.2551756326306178,
+      "mechanical": 0.49087503874632754,
+      "humidity": 2.760312222184693,
+      "thermo_electrical": 0.0,
+      "chemical": 4.587676045743232,
+      "electrical": 0.0,
+      "limited_life": false
+    },
+    {
+      "reference": "PCB",
+      "quantity": 1,
+      "lambda_unit_fit": 6.677578173372952,
+      "lambda_total_fit": 6.677578173372952,
+      "thermal": 0.0,
+      "thermal_cycling": 2.546968270893362,
+      "mechanical": 1.3170588030762835,
+      "humidity": 2.511819061927277,
+      "thermo_electrical": 0.0,
+      "chemical": 0.30173203747602895,
+      "electrical": 0.0,
+      "limited_life": false
+    }
+  ],
+  "lambda_system_fit": 81.54013437125246
+}

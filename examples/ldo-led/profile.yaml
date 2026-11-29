@@ -1,0 +1,48 @@
+# Mission profile for the LDO + status-LED demo board: continuous indoor
+# operation in an equipment cabinet, powered ~250 days/year.
+# Deliberately simple: two phases, everything else at benign values.
+schema: mission-profile/v1
+name: "LDO demo - indoor continuous"
+
+process:
+  pi_process: 4.0        # Guide default when the process audit is not done
+
+phases:
+  - name: "Operating"
+    on_off: "ON"
+    calendar_time_h: 6000
+    ambient_temperature_c: 40      # inside the cabinet
+    thermal_cycling:
+      delta_t_c: 15                # power-on warm-up swing
+      cycle_duration_h: 24
+      cycles_per_phase: 250        # one power cycle per operating day
+      t_max_cycling_c: 50
+    relative_humidity_pct: 50
+    random_vibration_grms: 0.5
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Dormant"
+    on_off: "OFF"
+    calendar_time_h: 2760
+    ambient_temperature_c: 20
+    thermal_cycling:
+      delta_t_c: 5                 # day/night in the room
+      cycle_duration_h: 24
+      cycles_per_phase: 115
+      t_max_cycling_c: 25
+    relative_humidity_pct: 60
+    random_vibration_grms: 0.2
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+
+pi_application:
+  method: imposed
+  values: [2.0, 1.0]     # attended indoor equipment / storage
+
+pi_ruggedising:
+  method: imposed
+  value: 1.7             # Guide default when the audit is not done

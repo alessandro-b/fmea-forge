@@ -1,0 +1,15 @@
+[package]
+name = "model"
+version.workspace = true
+edition.workspace = true
+
+[features]
+# serde stays OUT of the calculation path: fides-core depends on this crate
+# with default-features = false, so the engine build never sees serde.
+# The CLI enables it to parse the mission-profile YAML and report JSON.
+default = []
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { workspace = true, optional = true }
+thiserror = { workspace = true }

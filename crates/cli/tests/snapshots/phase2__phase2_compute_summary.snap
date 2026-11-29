@@ -1,0 +1,7 @@
+---
+source: crates/cli/tests/phase2.rs
+expression: summary
+---
+λ computed for 9 components; λ system = 81.540134 FIT
+FMEA: 2 blocks, 3 functions, 4 failure modes, 6 causes
+highest RPN 126 on cause 'CTRL.F2.M1.C2' (λ 1.8746 FIT → O 2)

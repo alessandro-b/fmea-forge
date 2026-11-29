@@ -1,0 +1,16 @@
+[package]
+name = "harness"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# AI advisory harness (Phase 3, brief section 3): SUGGESTIONS ONLY — this
+# crate must never be a dependency of fides-core or fmea-core, so nothing
+# AI-generated can reach the calculation path.
+model = { path = "../model", features = ["serde"] }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Raw HTTP to the Anthropic Messages API (no official Rust SDK); rustls so
+# no system TLS/OpenSSL dependency.
+ureq = { version = "2", features = ["json"] }

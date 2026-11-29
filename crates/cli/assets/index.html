@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fmea-forge</title>
+<style>
+  :root {
+    --bg: #10141a; --panel: #171d26; --panel2: #1e2632; --line: #2a3442;
+    --text: #d8dee8; --muted: #8593a5; --accent: #4fa3ff; --ok: #3ecf8e;
+    --warn: #e8b339; --bad: #e8604f; --mono: "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  a { color: var(--accent); }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 14px 130px 14px 22px;
+           background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap;
+           position: relative; }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header .sys { font-family: var(--mono); color: var(--accent); font-size: 16px; }
+  header .tag { color: var(--muted); font-size: 12px; }
+  /* Application menu: pinned to the top-right corner, always. */
+  .menu { position: absolute; top: 12px; right: 20px; display: flex; gap: 4px; }
+  .mi { position: relative; }
+  .mbtn { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+          border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+  .mi:hover .mbtn { border-color: var(--accent); }
+  .mi .dd { display: none; position: absolute; right: 0; top: 100%; z-index: 95;
+            background: var(--panel2); border: 1px solid var(--line); border-radius: 6px;
+            min-width: 220px; padding: 4px; box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  .mi:hover .dd { display: block; }
+  .mi .dd button { display: block; width: 100%; text-align: left; background: none;
+                   border: none; color: var(--text); padding: 8px 12px; cursor: pointer;
+                   font-size: 13px; border-radius: 4px; }
+  .mi .dd button:hover { background: var(--panel); color: var(--accent); }
+
+  /* Fixed action bar: the step's primary action, always bottom right. */
+  #actionbar { position: fixed; right: 20px; bottom: 16px; z-index: 85; display: flex;
+               gap: 10px; align-items: center; background: var(--panel2);
+               border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px;
+               box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  #actionbar .primary { border-color: var(--ok); }
+
+  /* Fixed step-description panel under the stepper (replaces hover tooltips). */
+  #stepinfo { margin: 8px 22px 0; padding: 8px 14px; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 8px; color: var(--muted);
+              font-size: 12.5px; }
+
+  /* Ownership + version, always visible bottom left. */
+  footer { position: fixed; left: 20px; bottom: 16px; z-index: 60;
+           color: var(--muted); font-size: 11.5px; }
+
+  /* Common import bar: same place on every step that accepts a file. */
+  .importbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+               background: var(--panel); border: 1px dashed var(--line); border-radius: 8px;
+               padding: 8px 14px; margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+  .importbar input[type=file] { font-size: 12px; color: var(--muted); }
+
+  /* Editor tables: right-aligned action column keeps every ✕ in line. */
+  td.act { text-align: right; width: 1%; white-space: nowrap; }
+
+  /* Progress stepper: where the project stands, always visible. */
+  #stepper { display: flex; padding: 12px 22px 0; flex-wrap: wrap; }
+  .step { display: flex; align-items: center; gap: 7px; padding: 5px 14px 5px 10px;
+          font-size: 12.5px; color: var(--muted); background: var(--panel);
+          border: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .step:first-child { border-radius: 8px 0 0 8px; }
+  .step:last-child { border-radius: 0 8px 8px 0; }
+  .step + .step { border-left: none; }
+  .step .n { width: 18px; height: 18px; border-radius: 50%; display: inline-flex;
+             align-items: center; justify-content: center; font-size: 11px;
+             background: var(--panel2); border: 1px solid var(--line); flex: none; }
+  .step.done { color: var(--ok); }
+  .step.done .n { background: rgba(62,207,142,.15); border-color: var(--ok); color: var(--ok); }
+  .step.now { color: var(--text); border-color: var(--accent); }
+  .step.now + .step { border-left: none; }
+  .step.now .n { background: rgba(79,163,255,.18); border-color: var(--accent); color: var(--accent); }
+  main { padding: 16px 22px 60px; }
+  .actions { margin-left: auto; display: flex; gap: 8px; }
+  .actions button, .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+                    border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+  .actions button:hover, .btn:hover { border-color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; cursor: pointer; user-select: none;
+       position: sticky; top: 0; background: var(--bg); white-space: nowrap; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  tr:hover td { background: var(--panel); }
+  .cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+          padding: 14px 18px; min-width: 170px; }
+  .card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .card .v { font-family: var(--mono); font-size: 22px; margin-top: 4px; }
+  .card .s { font-size: 12px; margin-top: 2px; color: var(--muted); }
+  .pill { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 11px; }
+  .pill.ok  { background: rgba(62,207,142,.15); color: var(--ok); }
+  .pill.bad { background: rgba(232,96,79,.15);  color: var(--bad); }
+  .pill.ai  { background: rgba(79,163,255,.15); color: var(--accent); }
+  .pill.grey{ background: rgba(133,147,165,.15); color: var(--muted); }
+  .rpn-hi  { color: var(--bad); font-weight: 700; }
+  .rpn-mid { color: var(--warn); }
+  .muted { color: var(--muted); }
+  #status { position: fixed; right: 20px; bottom: 72px; background: var(--panel2);
+            border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px;
+            white-space: pre-wrap; font-family: var(--mono); font-size: 12px;
+            max-width: 560px; max-height: 40vh; overflow: auto; display: none; z-index: 90; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+
+  /* Tooltips: any element with data-tip explains itself on hover. */
+  [data-tip] { cursor: help; }
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px);
+    z-index: 99; background: #0b0e13; border: 1px solid var(--line); color: var(--text);
+    padding: 9px 11px; border-radius: 6px; width: 300px; font-size: 12px; font-weight: 400;
+    line-height: 1.45; white-space: normal; text-align: left; text-transform: none;
+    letter-spacing: normal; font-family: "Segoe UI", system-ui, sans-serif;
+    box-shadow: 0 6px 18px rgba(0,0,0,.55); pointer-events: none;
+  }
+  [data-tip].tip-r:hover::after { left: auto; right: 0; }
+  th[data-tip] { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+
+  /* Help legends */
+  details.help { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+                 margin: 0 0 16px; padding: 10px 14px; }
+  details.help summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  details.help .body { margin-top: 10px; font-size: 13px; color: var(--text); }
+  details.help dt { font-weight: 600; margin-top: 8px; }
+  details.help dd { margin-left: 0; color: var(--muted); }
+
+  /* Inputs tab */
+  .setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .setup .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .setup h3 { font-size: 14px; margin-bottom: 4px; }
+  .setup .desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .setup label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  /* Layout only — colors/borders come from the single global editable-field rule. */
+  .setup input[type=text], .setup select { width: 100%; }
+  .setup input[type=file] { font-size: 12px; color: var(--muted); margin: 6px 0; max-width: 100%; }
+  .setup .st { font-size: 12px; margin: 6px 0; }
+  .steps { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .steps b { color: var(--text); }
+  #problems { font-family: var(--mono); font-size: 12px; color: var(--bad); white-space: pre-wrap; margin-top: 10px; }
+  /* Editability at a glance: anything in a bordered box is editable;
+     plain text is computed or read-only. One rule for the whole page —
+     no field may look different from the others. */
+  input[type=text], input[type=number], select {
+    background: #0c1118; color: var(--text);
+    border: 1px solid #3b4c63; border-radius: 4px; padding: 3px 7px; }
+  input[type=text]:hover, input[type=number]:hover, select:hover { border-color: var(--accent); }
+  input[type=text]:focus, input[type=number]:focus, select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  input:disabled, select:disabled {
+    background: transparent; border-color: transparent; color: var(--muted); }
+  input[type=number] { text-align: right; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="pname">fmea-forge</h1>
+  <span class="sys" id="psys" data-tip="System failure rate: the sum of λ_total over every component in the BOM, in FIT (failures per 10⁹ hours), computed with FIDES 2009 Edition A."></span>
+  <span class="tag" id="pmtbf" data-tip="MTBF (Mean Time Between Failures) = 10⁹ / λ[FIT] hours: the average time between random failures at the predicted constant rate. It is the same information as λ in a different unit — it says nothing about wear-out life."></span>
+  <span class="tag" id="pengine"></span>
+  <span class="tag" id="pconf" data-tip="Confidentiality level of this project. It controls what the optional AI assistant is allowed to see: open = full data, restricted = only generic component categories, sealed = AI disabled entirely. It never affects the calculations."></span>
+  <div class="menu">
+    <div class="mi"><button class="mbtn">File ▾</button>
+      <div class="dd">
+        <button onclick="$('#file-bundle').click()">Open project…</button>
+        <button onclick="exportProject()">Export project…</button>
+        <button onclick="loadDemo()">Load demo example</button>
+        <button onclick="exportXlsx()">Export .xlsx…</button>
+        <button onclick="recompute()">Recompute all</button>
+        <button onclick="loadAll()">Reload from database</button>
+      </div>
+      <input type="file" id="file-bundle" accept=".json" style="display:none" onchange="importProject(this)">
+    </div>
+  </div>
+</header>
+<div id="stepper"></div>
+<div id="stepinfo"></div>
+<main>
+  <section id="tab-project" hidden></section>
+  <section id="tab-profile" hidden></section>
+  <section id="tab-bom" hidden></section>
+  <section id="tab-structure" hidden></section>
+  <section id="tab-causes" hidden></section>
+  <section id="tab-results" hidden>
+    <div id="res-actions"></div>
+    <div id="res-components"></div>
+    <div id="res-fmea" style="margin-top:24px"></div>
+  </section>
+  <section id="tab-fmeda" hidden></section>
+</main>
+<div id="actionbar"></div>
+<footer id="foot"></footer>
+<div id="status"></div>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const fmt = (x, d = 4) => x == null ? "" : Number(x).toFixed(d);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let state = { lambda: [], fmea: null, fmeda: null, inputs: null, profile: null, bomList: [], def: null, catalogue: null, sort: {}, editing: false };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+}
+function flash(text, ms = 8000) {
+  const el = $("#status");
+  el.textContent = text; el.style.display = "block";
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", ms);
+}
+
+// ---- guided journey: the stepper IS the navigation -------------------
+function stepsNow() {
+  const i = state.inputs || {};
+  return [
+    { id: "project", label: "Project", done: !!i.name,
+      tip: "Name the project and set its confidentiality level." },
+    { id: "profile", label: "Mission profile", done: !!i.profile,
+      tip: "Describe the product's typical year: phases, temperatures, cycling, humidity, vibration and the Π factors. Built right here — no file needed (YAML import available as an alternative)." },
+    { id: "bom", label: "BOM", done: !!i.bom,
+      tip: "Upload the component list (CSV, one row per component with FIDES catalogue codes and stress ratios). Every row is validated before storing." },
+    { id: "structure", label: "FMEA structure", done: !!i.fmea,
+      tip: "Describe the design: blocks → functions → failure modes with Severity. Fully in-browser (YAML import available as an alternative)." },
+    { id: "causes", label: "Causes", done: !!(i.fmea && i.fmea.causes),
+      tip: "Link each failure mode to the component failures that produce it, generated from the reference catalogue shares." },
+    { id: "results", label: "Compute & results", done: !!i.computed,
+      tip: "Run the pipeline: FIDES λ per component, Occurrence derived from λ, RPN. Read the component and FMEA tables; edit S/D judgments here." },
+    { id: "fmeda", label: "FMEDA", done: !!state.fmeda, opt: true,
+      tip: "Optional ISO 26262 step: classify causes SU/SD/DD/DU, declare the ASIL, Save & recompute to check SPFM / LFM / PMHF against the targets." },
+  ];
+}
+function firstIncomplete() {
+  const s = stepsNow().find(x => !x.done && !x.opt);
+  return s ? s.id : "results";
+}
+function goStep(id) {
+  state.step = id;
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + id);
+  renderStepper();
+}
+function stepInfo(id) {
+  const s = stepsNow().find(x => x.id === (id || state.step));
+  $("#stepinfo").textContent = s ? s.tip : "";
+}
+function renderStepper() {
+  const steps = stepsNow();
+  if (!state.step) state.step = firstIncomplete();
+  $("#stepper").innerHTML = steps.map((s, idx) => `
+    <div class="step ${s.done ? "done" : ""}${s.id === state.step ? " now" : ""}" onclick="goStep('${s.id}')"
+         onmouseenter="stepInfo('${s.id}')" onmouseleave="stepInfo()">
+      <span class="n">${s.done ? "✓" : idx + 1}</span>${s.label}${s.opt && !s.done ? ' <span class="muted">(optional)</span>' : ""}
+    </div>`).join("");
+  stepInfo();
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + state.step);
+  renderActionBar();
+}
+
+// The step's primary action, fixed bottom right — the same place on every step.
+function renderActionBar() {
+  const i = state.inputs || {};
+  const unsaved = (dirty) => dirty ? '<span class="muted">unsaved changes</span>' : "";
+  const bars = {
+    project: `<button class="btn primary" onclick="saveProject()">Save &amp; continue →</button>`,
+    profile: `${unsaved(state.profDirty)}<button class="btn primary" onclick="pSaveNext()">Save profile &amp; continue →</button>`,
+    bom: `<button class="btn primary" onclick="goStep('structure')">Continue →</button>`,
+    structure: `${unsaved(state.defDirty)}<button class="btn primary" onclick="dSaveNext('causes')">Save &amp; continue →</button>`,
+    causes: `${unsaved(state.defDirty)}<button class="btn primary" onclick="dSaveNext('results')">Save &amp; continue →</button>`,
+    results: `<button class="btn primary" onclick="recompute()">${i.computed ? "Recompute" : "Compute"}</button>
+              <button class="btn" onclick="goStep('fmeda')">Continue to FMEDA →</button>`,
+    fmeda: `${unsaved(state.defDirty)}<button class="btn primary" onclick="fSaveCompute()">Save &amp; recompute</button>`,
+  };
+  $("#actionbar").innerHTML = bars[state.step] || "";
+}
+
+// Common import slot: identical bar right under the help legend of any
+// step that accepts a file.
+function importBar(kind, accept, label, status) {
+  return `<div class="importbar">
+    <span>Have ${label} already?</span>
+    ${status}
+    <input type="file" id="file-${kind}" accept="${accept}">
+    <button class="btn" onclick="importDoc('${kind}')">Import</button>
+    <span>Importing replaces what is stored, after full validation.</span>
+  </div>`;
+}
+
+// ---- sortable table helper ------------------------------------------
+function table(id, columns, rows, defaultKey) {
+  const sort = state.sort[id] || (state.sort[id] = { key: defaultKey, dir: -1 });
+  const data = [...rows].sort((a, b) => {
+    const x = a[sort.key], y = b[sort.key];
+    return (typeof x === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""))) * sort.dir;
+  });
+  const head = columns.map((c, i) => {
+    const tip = c.tip ? ` data-tip="${esc(c.tip)}"` : "";
+    const right = c.num && i > columns.length - 4 ? " tip-r" : "";
+    return `<th class="${c.num ? "num" : ""}${right}" data-key="${c.key}"${tip}>${c.label}${sort.key === c.key ? (sort.dir < 0 ? " ▾" : " ▴") : ""}</th>`;
+  }).join("");
+  const body = data.map(r =>
+    "<tr>" + columns.map(c => `<td class="${c.num ? "num" : ""}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join("") + "</tr>").join("");
+  return `<table data-table="${id}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+document.addEventListener("click", (e) => {
+  const th = e.target.closest("th[data-key]"); if (!th) return;
+  if (state.editing) return; // keep unsaved inputs stable
+  const id = th.closest("table").dataset.table;
+  const s = state.sort[id];
+  if (s.key === th.dataset.key) s.dir = -s.dir; else { s.key = th.dataset.key; s.dir = -1; }
+  render();
+});
+
+// ---- Inputs tab ------------------------------------------------------
+function stImported(doc, label) {
+  return doc
+    ? `<span class="st"><span class="pill ok">imported</span> ${label}</span>`
+    : `<span class="st"><span class="pill grey">missing</span></span>`;
+}
+
+function renderStepProject() {
+  const inp = state.inputs || {};
+  $("#tab-project").innerHTML = `
+  <details class="help"><summary>How a project works — read me first</summary>
+    <div class="body">
+      The bar above guides the whole journey, one step at a time: name the project, build the
+      mission profile, upload the BOM, describe the FMEA (structure, then causes), compute, and
+      optionally classify for FMEDA. Each step saves into the project database and unlocks the
+      next — you never need to come back. The <b>File</b> menu (top right) holds the
+      project-wide actions: Excel export, full recompute, reload.
+      One visual rule everywhere: <b>anything in a bordered box is editable</b>; plain text
+      is computed or read-only.
+      Everything stays on this machine: the server listens on 127.0.0.1 only and the page makes
+      no external request.
+    </div>
+  </details>
+  <div class="setup">
+    <div class="box">
+      <h3>Project</h3>
+      <p class="desc">Name and confidentiality are stored in the database and stamped on every export.</p>
+      <label data-tip="Free text shown in headers and exports.">Name</label>
+      <input type="text" id="in-name" value="${esc(inp.name ?? "")}" placeholder="e.g. Controller board rev. B">
+      <label data-tip="Controls only what the optional AI assistant may see. open: full data. restricted: only generic component categories leave the machine (no part numbers, no free text). sealed: AI features refuse to run at all. Calculations are always fully local regardless.">Confidentiality</label>
+      <select id="in-conf">
+        ${["open","restricted","sealed"].map(o => `<option ${o === (inp.confidentiality ?? "open") ? "selected" : ""}>${o}</option>`).join("")}
+      </select>
+    </div>
+    <div class="box">
+      <h3>Just looking around?</h3>
+      <p class="desc">Load the built-in demo — a fictional 3.3 V LDO regulator with a power-OK
+        LED and an error LED (7 components, 9 causes, FMEDA classified for ASIL B) — fully
+        computed, so every step has something to show. It replaces whatever this database holds.</p>
+      <button class="btn" onclick="loadDemo()">Load demo project</button>
+    </div>
+  </div>`;
+}
+
+async function loadDemo() {
+  flash("loading demo…", 30000);
+  try {
+    const r = await api("/api/demo", { method: "POST" });
+    state.step = null; state.prof = null; state.def = null;
+    state.profDirty = state.defDirty = false;
+    flash(r.summary);
+    await loadAll();
+    goStep("results");
+  } catch (e) { flash("demo failed: " + e.message, 15000); }
+}
+
+function renderStepBom() {
+  const inp = state.inputs || {};
+  $("#tab-bom").innerHTML = `
+  <details class="help"><summary>What the BOM must contain</summary>
+    <div class="body">
+      CSV, one row per component: reference, family (ECIC integrated circuits, ECAS ASIC, ECDS
+      discretes, ECLE LED, ECOP optocouplers, ECRE resistors, ECFU fuses, ECCC/ECAC/ECTC
+      ceramic/aluminium/tantalum capacitors, ECIN magnetics, ECPZ piezo, ECRL relays, ECSW
+      switches, ECPC PCB, ECCO connectors), subtype/appendix catalogue codes, placement,
+      quantity, quality grades (drive Π_PM), and per-phase stress ratios (single value, or one
+      per phase separated by semicolons). The full 29-column format is documented in the README;
+      worked examples ship in the repository. This is the only input that needs a file.
+    </div>
+  </details>
+  ${importBar("bom", ".csv", "the BOM CSV",
+    stImported(inp.bom, inp.bom ? `${inp.bom.lines} rows` : ""))}
+  <div class="setup">
+    <div class="box">
+      <h3>Check the inputs <span data-tip="Every row is validated against the mission profile before storing — a bad row rejects the whole import with the reason, and nothing changes.">ⓘ</span></h3>
+      <p class="desc">Validate collects <i>every</i> problem in one pass (BOM rows, engine
+        domains, FMEA structure) instead of stopping at the first.</p>
+      <button class="btn" onclick="validateInputs()">Validate</button>
+      <div id="problems"></div>
+    </div>
+    <div class="box">
+      <h3>Loaded components (${state.bomList.length})</h3>
+      <div style="max-height:340px;overflow:auto">
+      ${state.bomList.length
+        ? `<table><thead><tr><th>Ref</th><th>Family</th><th>Subtype</th></tr></thead><tbody>` +
+          state.bomList.map(b => `<tr><td>${esc(b.reference)}</td><td>${esc(b.family)}</td><td>${esc(b.subtype)}</td></tr>`).join("") +
+          `</tbody></table>`
+        : '<p class="muted">nothing imported yet</p>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function saveProject() {
+  try {
+    await api("/api/project/init", { method: "POST", body: JSON.stringify({
+      name: $("#in-name").value, confidentiality: $("#in-conf").value }) });
+    flash("project saved — next: the mission profile");
+    await loadAll();
+    goStep("profile");
+  } catch (e) { flash("save failed: " + e.message); }
+}
+function importDoc(kind) {
+  const input = $("#file-" + kind);
+  const file = input.files && input.files[0];
+  if (!file) { flash("choose a file first"); return; }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const r = await api("/api/import", { method: "POST",
+        body: JSON.stringify({ kind, content: reader.result }) });
+      flash(r.detail);
+      await loadAll();
+    } catch (e) { flash("import failed: " + e.message, 15000); }
+  };
+  reader.readAsText(file);
+}
+async function validateInputs() {
+  try {
+    const r = await api("/api/validate", { method: "POST" });
+    $("#problems").textContent = r.errors.length
+      ? r.errors.map(e => "• " + e).join("\n")
+      : "";
+    flash(r.errors.length
+      ? `${r.errors.length} problem(s) found — see the list under Validate`
+      : `OK — ${r.components} components valid`);
+  } catch (e) { flash("validate failed: " + e.message); }
+}
+
+// ---- Components tab --------------------------------------------------
+function renderComponents() {
+  const help = `
+  <details class="help"><summary>What these numbers mean</summary>
+    <div class="body">
+      <dl>
+        <dt>λ (lambda), FIT</dt>
+        <dd>Predicted failure rate. 1 FIT = 1 failure per 10⁹ component-hours, averaged over the
+            mission profile's year. Computed with FIDES 2009 Edition A (validated against 33
+            golden cases from the reference implementation at machine precision).<br>
+            <i>Everyday picture: 1000 light bulbs burning for a whole year add up to 8,760,000
+            hours — at λ = 114 FIT you would expect about one of them to fail during that
+            year.</i></dd>
+        <dt>MTBF</dt>
+        <dd>10⁹/λ hours — the same number upside down, not extra information.<br>
+            <i>Everyday picture: an MTBF of 100 years is NOT a promise that the part lasts 100
+            years — a die rolls a six on average once every six throws, but that tells you
+            nothing about when the next six comes.</i></dd>
+        <dt>The seven stress columns</dt>
+        <dd>The decomposition of λ by physical stress: <b>Thermal</b> (steady temperature,
+            Arrhenius), <b>TCy</b> (thermal cycling — solder/case fatigue), <b>Mech</b> (random
+            vibration), <b>Humidity</b> (moisture, Peck law), <b>Th-El</b> (combined
+            temperature + electrical stress), <b>Chem</b> (corrosive/saline atmosphere),
+            <b>Elec</b> (electrical contact stress, relays/switches). They sum exactly to λ unit.</dd>
+        <dt>Limited life</dt>
+        <dd>Families the Guide flags as wear-out limited (electrolytic/tantalum capacitors,
+            LEDs, relays, switches): the constant-rate λ is valid only within the useful life.</dd>
+      </dl>
+    </div>
+  </details>`;
+  if (!state.lambda.length) {
+    $("#res-components").innerHTML = help + `<p class="empty">No computed results yet — press <b>Compute</b> above.</p>`;
+    return;
+  }
+  $("#res-components").innerHTML = help + table("lambda", [
+    { key: "reference", label: "Reference", tip: "Designator from the BOM (R1, C7, U3…)." },
+    { key: "quantity", label: "Qty", num: true, tip: "How many identical parts this row represents. λ total = λ unit × Qty." },
+    { key: "lambda_unit", label: "λ unit [FIT]", num: true, render: r => fmt(r.lambda_unit, 5), tip: "Failure rate of ONE part in FIT (failures per 10⁹ hours), FIDES 2009, averaged over the mission profile." },
+    { key: "lambda_total", label: "λ total [FIT]", num: true, render: r => fmt(r.lambda_total, 5), tip: "λ unit × quantity — this row's contribution to the system failure rate." },
+    { key: "mtbf", label: "MTBF [h]", num: true, render: r => r.lambda_total > 0 ? Math.round(1e9 / r.lambda_total).toLocaleString("en") : "", tip: "Mean Time Between Failures of this row = 10⁹ / λ total, in hours. The reciprocal of the failure rate — a unit change, not extra information." },
+    { key: "thermal", label: "Thermal", num: true, render: r => fmt(r.thermal), tip: "Steady-state temperature contribution (Arrhenius law) during powered phases. Grows exponentially with junction/ambient temperature." },
+    { key: "thermal_cycling", label: "TCy", num: true, render: r => fmt(r.thermal_cycling), tip: "Thermal-cycling fatigue of solder joints (and case, for ICs): driven by number of cycles, ΔT amplitude (power 1.9) and max temperature (Norris-Landzberg model)." },
+    { key: "mechanical", label: "Mech", num: true, render: r => fmt(r.mechanical), tip: "Random-vibration contribution, (Grms/0.5)^1.5 per phase." },
+    { key: "humidity", label: "Humidity", num: true, render: r => fmt(r.humidity), tip: "Moisture contribution (Peck law on relative humidity and temperature). For most families it acts only in non-powered phases; for PCB/connectors in all phases." },
+    { key: "thermo_electrical", label: "Th-El", num: true, render: r => fmt(r.thermo_electrical), tip: "Combined temperature + electrical stress: voltage or power ratio raised to the family's exponent times an Arrhenius term (resistors, capacitors, fuses…)." },
+    { key: "chemical", label: "Chem", num: true, render: r => fmt(r.chemical), tip: "Corrosive-atmosphere contribution (saline/environmental/zone pollution and protection level). Non-zero mainly for fuses, relays, switches, PCB, connectors." },
+    { key: "electrical", label: "Elec", num: true, render: r => fmt(r.electrical), tip: "Electrical contact stress (relays and switches): load type, breaking capacity, switching rate." },
+    { key: "limited_life", label: "", render: r => r.limited_life ? `<span class="pill grey" data-tip="The Guide flags this family as wear-out limited: the predicted constant rate is valid only within the component's useful life (electrolytic/tantalum capacitors, LEDs, relays, switches).">limited life</span>` : "" },
+  ], state.lambda, "lambda_total");
+}
+
+// ---- FMEA tab --------------------------------------------------------
+function renderFmea() {
+  const f = state.fmea;
+  const help = `
+  <details class="help"><summary>How to read the FMEA table</summary>
+    <div class="body">
+      <dl>
+        <dt>S — Severity (1–10)</dt>
+        <dd>How bad the failure-mode <i>effect</i> is: 1 = no effect, 10 = safety/regulatory
+            hazard. Analyst judgement, set per failure mode (editable here).</dd>
+        <dt>O — Occurrence (1–10)</dt>
+        <dd><b>Derived, never voted.</b> The cause's λ becomes a probability over the declared
+            service life (ppm = (1−e^(−λ·10⁻⁹·T))·10⁶) and the project's threshold table maps
+            ppm to the class. The mapping and its source are declared in the FMEA file and
+            printed in every export.<br>
+            <i>Everyday picture: out of a million units sold, how many fail within the service
+            life — 2000 ppm is 2 in every 1000. The O class is just the band that number falls
+            into.</i></dd>
+        <dt>D — Detection (1–10)</dt>
+        <dd>How likely the current controls catch the cause before it reaches the customer:
+            1 = certain detection, 10 = undetectable. Analyst judgement (editable here).</dd>
+        <dt>RPN = S × O × D</dt>
+        <dd>Risk Priority Number, max 1000. Coloring: <span class="rpn-hi">red ≥ 120</span>,
+            <span class="rpn-mid">amber ≥ 60</span>. Use it to rank actions, not as an absolute.<br>
+            <i>Everyday picture: a water leak inside a wall — serious damage (high S), it does
+            happen (mid O), and you only find out when it is too late (high D) → top priority.
+            A dripping tap is spotted at once → low priority even if it is frequent.</i></dd>
+        <dt>λ of a cause</dt>
+        <dd>Σ over its component links of (component λ_total × failure-mode share). Shares
+            typically come from failure-mode distribution tables (open/short/drift).</dd>
+        <dt>Provenance</dt>
+        <dd>Where the row came from. “AI accepted” marks content proposed by the AI assistant
+            and explicitly accepted by a human — it is tracked forever.</dd>
+        <dt>FMEDA badge</dt>
+        <dd>Safety classification for the ISO 26262 metrics — see the FMEDA tab's legend.</dd>
+      </dl>
+    </div>
+  </details>`;
+  if (!f) {
+    $("#res-fmea").innerHTML = help + `<p class="empty">No FMEA yet — build it in the FMEA structure and Causes steps (optional).</p>`;
+    return;
+  }
+  const rpnCell = (r) => {
+    const cls = r.rpn >= 120 ? "rpn-hi" : r.rpn >= 60 ? "rpn-mid" : "";
+    return `<span class="${cls}">${r.rpn}</span>`;
+  };
+  const ed = state.editing;
+  const sevCell = (r) => ed
+    ? `<input type="number" min="1" max="10" value="${r.severity}" data-kind="mode" data-id="${esc(r.mode_id)}" data-field="severity" style="width:52px">`
+    : esc(r.severity);
+  const detCell = (r) => ed
+    ? `<input type="number" min="1" max="10" value="${r.detection}" data-kind="cause" data-id="${esc(r.id)}" data-field="detection" style="width:52px">`
+    : esc(r.detection);
+  const ctlCell = (r) => ed
+    ? `<input type="text" value="${esc(r.detection_control)}" data-kind="cause" data-id="${esc(r.id)}" data-field="detection_control" style="width:150px">`
+    : esc(r.detection_control);
+  const fmedaCell = (r) => {
+    if (!ed) return r.fmeda
+      ? `<span class="pill grey">${r.fmeda.classification}${r.fmeda.coverage != null ? " " + (r.fmeda.coverage * 100).toFixed(0) + "%" : ""}</span>`
+      : "";
+    const cls = r.fmeda ? r.fmeda.classification : "";
+    const cov = r.fmeda && r.fmeda.coverage != null ? r.fmeda.coverage : "";
+    const opts = ["", "SU", "SD", "DD", "DU"].map(o =>
+      `<option value="${o}" ${o === cls ? "selected" : ""}>${o || "—"}</option>`).join("");
+    return `<select data-kind="cause" data-id="${esc(r.id)}" data-field="fmeda_class">${opts}</select>
+            <input type="number" min="0" max="1" step="0.01" value="${cov}" placeholder="cov"
+                   data-kind="cause" data-id="${esc(r.id)}" data-field="fmeda_cov" style="width:60px">`;
+  };
+  $("#res-fmea").innerHTML = help + `
+    <p class="muted" style="margin-bottom:10px">λ→O mapping: ${esc(f.mapping_source)} ·
+       service life ${f.service_life_hours} h · ${f.causes.length} causes${ed ? " · <b>editing</b> (sorting paused)" : ""}</p>` +
+    table("causes", [
+      { key: "block", label: "Block", tip: "Functional block of the design (e.g. power supply, control)." },
+      { key: "function", label: "Function", tip: "Function delivered by the block; failure modes hang off functions." },
+      { key: "mode", label: "Failure mode", tip: "The way the function fails, with its effect and Severity." },
+      { key: "name", label: "Cause", tip: "Hardware cause of the mode: one or more components failing in a specific way (open, short, drift…)." },
+      { key: "severity", label: "S", num: true, render: sevCell, tip: "Severity of the mode's effect: 1 no effect … 10 hazardous. Analyst judgement (editable)." },
+      { key: "lambda", label: "λ [FIT]", num: true, render: r => fmt(r.lambda), tip: "Cause failure rate = Σ component λ_total × failure-mode share, in FIT." },
+      { key: "occurrence", label: "O", num: true, tip: "Occurrence class 1–10, DERIVED from λ via the project's documented mapping (ppm over the service life vs thresholds). Not editable by design — fix λ or the mapping, not the class." },
+      { key: "detection", label: "D", num: true, render: detCell, tip: "Detection rating of the current controls: 1 certain … 10 undetectable. Analyst judgement (editable)." },
+      { key: "rpn", label: "RPN", num: true, render: rpnCell, tip: "Risk Priority Number = S × O × D (max 1000). Red ≥ 120, amber ≥ 60." },
+      { key: "detection_control", label: "Detection control", render: ctlCell, tip: "The test/monitor that would catch this cause (EOL test, watchdog, monitor…). Editable." },
+      { key: "provenance", label: "Prov.", render: r =>
+          r.provenance === "ai-accepted" ? `<span class="pill ai">AI accepted</span>` : "", tip: "Row origin: blank = human-authored; 'AI accepted' = proposed by the AI assistant and explicitly accepted by a human (tracked in the database and every export)." },
+      { key: "fmeda", label: "FMEDA", render: fmedaCell, tip: "Safety classification for ISO 26262: SU safe-undetected (latent), SD safe-detected, DD dangerous-detected, DU dangerous-undetected (single-point). The % is the fault coverage of the detection mechanism. Editable; '—' removes the row from FMEDA scope." },
+    ], f.causes, "rpn");
+}
+
+// ---- FMEDA tab -------------------------------------------------------
+// ---- FMEDA setup (enable & classify from the UI, no file needed) -----
+function fCfg() {
+  const d = defWorking();
+  if (!d.fmeda) d.fmeda = { asil: null, lifetime_hours: null, dual_points: [] };
+  return d.fmeda;
+}
+function fAsil(v) { fCfg().asil = v || null; dSet(); }
+function fLife(v) { fCfg().lifetime_hours = v === "" ? null : Number(v); dSet(); }
+function fAddDp() { fCfg().dual_points.push({ name: "mission fault vs safety mechanism", mission_dpf_fit: 0, sm_dpf_latent_fit: 0 }); dSet(); }
+function fDelDp(i) { fCfg().dual_points.splice(i, 1); dSet(); }
+function fDp(i, key, v) { fCfg().dual_points[i][key] = key === "name" ? v : Number(v); dSet(); }
+function fClass(i, v) {
+  const c = defWorking().causes[i];
+  if (!v) { c.fmeda = null; }
+  else {
+    c.fmeda = c.fmeda || { classification: v, coverage: null, mechanism: "" };
+    c.fmeda.classification = v;
+    if (v === "SD" || v === "DD") { if (c.fmeda.coverage == null) c.fmeda.coverage = 0.9; }
+    else c.fmeda.coverage = null;
+  }
+  dSet();
+}
+function fCov(i, v) { const c = defWorking().causes[i]; if (c.fmeda) { c.fmeda.coverage = v === "" ? null : Number(v); dSet(); } }
+function fMech(i, v) { const c = defWorking().causes[i]; if (c.fmeda) { c.fmeda.mechanism = v; dSet(); } }
+async function fSaveCompute() { if (await dSave()) await recompute(); }
+
+function fmedaSetupHtml() {
+  const d = defWorking();
+  if (!d) return "";
+  const cfg = d.fmeda || { asil: null, lifetime_hours: null, dual_points: [] };
+  const nClassified = d.causes.filter(c => c.fmeda).length;
+  const lam = state.fmea ? Object.fromEntries(state.fmea.causes.map(c => [c.id, c.lambda])) : {};
+  const clsOpts = (sel) => ["", "SU", "SD", "DD", "DU"].map(o =>
+    `<option value="${o}" ${o === (sel || "") ? "selected" : ""}>${o || "—"}</option>`).join("");
+  const rows = d.causes.map((c, i) => {
+    const f = c.fmeda;
+    const covOn = f && (f.classification === "SD" || f.classification === "DD");
+    return `<tr>
+      <td>${esc(c.name)}</td>
+      <td class="muted">${esc((d.failure_modes.find(x => x.id === c.mode_id) || {}).name || c.mode_id)}</td>
+      <td class="num">${lam[c.id] != null ? fmt(lam[c.id]) : ""}</td>
+      <td><select onchange="fClass(${i}, this.value)">${clsOpts(f && f.classification)}</select></td>
+      <td class="num"><input type="number" step="any" min="0" max="1" style="width:64px"
+          value="${covOn && f.coverage != null ? f.coverage : ""}" ${covOn ? "" : "disabled"}
+          onchange="fCov(${i}, this.value)"></td>
+      <td><input type="text" style="width:95%" value="${esc(f ? f.mechanism : "")}" ${f ? "" : "disabled"}
+          placeholder="safety mechanism / why it is safe" onchange="fMech(${i}, this.value)"></td>
+    </tr>`;
+  }).join("");
+  return `
+  <div class="setup" style="margin-bottom:16px">
+    <div class="box">
+      <h3>FMEDA setup <span data-tip="FMEDA is OFF until at least one cause below carries a classification — that is the switch. Classify the causes (SU/SD/DD/DU), optionally declare the ASIL and lifetime, then Save & recompute. Everything is stored in the project's FMEA document; no file is needed.">ⓘ</span></h3>
+      <p class="desc">${nClassified
+        ? `${nClassified} of ${d.causes.length} causes classified — FMEDA is ON.`
+        : d.causes.length
+          ? "OFF — classify at least one cause below to enable the ISO 26262 metrics."
+          : "No causes yet — build them in the FMEA structure and Causes steps first."}</p>
+      <label data-tip="Declares which ISO 26262-5 targets (Tables 4/5/6) the metrics are checked against: SPFM ≥90/97/99 %, LFM ≥60/80/90 %, PMHF <10⁻⁷/10⁻⁷/10⁻⁸ per hour for B/C/D. Leave — to compute the metrics without pass/fail.">ASIL</label>
+      <select onchange="fAsil(this.value)">${["", "B", "C", "D"].map(o =>
+        `<option value="${o}" ${o === (cfg.asil || "") ? "selected" : ""}>${o || "— (no target check)"}</option>`).join("")}</select>
+      <label data-tip="Vehicle/system lifetime T used by the dual-point PMHF term 0.5·λm·λsm·T. Required only if dual points are declared.">Lifetime [h]</label>
+      <input type="number" step="any" value="${cfg.lifetime_hours ?? ""}" onchange="fLife(this.value)">
+    </div>
+    <div class="box">
+      <h3>Dual-point pairs <span data-tip="Optional second-order PMHF term (ISO 26262-10 §8.3.3): a mission fault that only violates the safety goal if a latent safety-mechanism fault is also present. Declare each pair with the two rates in FIT; the tool adds 0.5·λm·λsm·T to the PMHF.">ⓘ</span></h3>
+      <table style="margin-top:6px">
+        <tr><th>Name</th>
+            <th class="num" data-tip="Rate of the mission fault of the pair, in FIT.">λm [FIT]</th>
+            <th class="num" data-tip="Rate of the latent safety-mechanism fault of the pair, in FIT.">λsm [FIT]</th>
+            <th></th></tr>
+        ${cfg.dual_points.map((p, i) => `<tr>
+          <td><input type="text" style="width:95%" value="${esc(p.name)}" onchange="fDp(${i},'name',this.value)"></td>
+          <td class="num"><input type="number" step="any" style="width:90px" value="${p.mission_dpf_fit}" onchange="fDp(${i},'mission_dpf_fit',this.value)"></td>
+          <td class="num"><input type="number" step="any" style="width:90px" value="${p.sm_dpf_latent_fit}" onchange="fDp(${i},'sm_dpf_latent_fit',this.value)"></td>
+          <td class="act"><button class="btn" onclick="fDelDp(${i})">✕</button></td>
+        </tr>`).join("") || '<tr><td class="muted" colspan="4">none declared — PMHF stays first-order</td></tr>'}
+        <tr><td colspan="3"></td><td class="act"><button class="btn" onclick="fAddDp()">+ Add</button></td></tr>
+      </table>
+    </div>
+  </div>
+  ${d.causes.length ? `<table style="margin-bottom:20px"><thead><tr>
+      <th>Cause</th><th>Failure mode</th>
+      <th class="num" data-tip="The cause's failure rate from the last Recompute (λ_component × share).">λ [FIT]</th>
+      <th data-tip="SU safe-undetected (latent). SD safe-detected with coverage. DD dangerous-detected with coverage (residual 1−O counts as single-point). DU dangerous-undetected (single-point). — = unclassified.">Class</th>
+      <th class="num" data-tip="Fault coverage O ∈ [0,1] of the detection mechanism. Required for SD and DD.">Coverage</th>
+      <th data-tip="Which safety mechanism detects it, or why it is safe. Free text, lands in the FMEA document.">Mechanism</th>
+    </tr></thead><tbody>${rows}</tbody></table>` : ""}`;
+}
+
+function renderFmeda() {
+  const help = `
+  <details class="help"><summary>FMEDA concepts — classifications, metrics, targets</summary>
+    <div class="body">
+      <dl>
+        <dt>Classifications (per cause)</dt>
+        <dd><b>SU</b> safe &amp; undetected → latent. <b>SD</b> safe &amp; detected with coverage O
+            (the undetected part 1−O stays latent). <b>DD</b> dangerous &amp; detected with
+            coverage O (the residual 1−O counts as single-point/residual). <b>DU</b> dangerous
+            &amp; undetected → single-point fault. “Dangerous” = can violate the safety goal;
+            “detected” = a safety mechanism catches it.<br>
+            <i>Everyday picture — safety goal “don't get caught by a fire”: <b>DU</b> = the fire
+            starts in a room with no smoke detector. <b>DD</b> = the fire starts but a detector
+            sounds (coverage = how many rooms are covered). <b>SU</b> = a detector's battery is
+            dead — harmless in itself, but it sits silent until the day it matters (latent).
+            <b>SD</b> = a harmless fault that even gets reported.</i></dd>
+        <dt>SPFM — Single-Point Fault Metric</dt>
+        <dd>1 − (λ_SPF+λ_RF)/λ_item (ISO 26262-5 Eq. C.5). Share of the item's failure rate
+            that is NOT a single-point or residual fault. Targets: ≥ 90 % (ASIL B), 97 % (C),
+            99 % (D).<br>
+            <i>Everyday picture: how many rooms have a smoke detector — 90 % means nine fires
+            out of ten get caught.</i></dd>
+        <dt>LFM — Latent-Fault Metric</dt>
+        <dd>1 − λ_latent/(λ_item − λ_SPF − λ_RF) (Eq. C.6). Robustness against faults that sit
+            undetected until a second fault arrives. Targets: ≥ 60 % (B), 80 % (C), 90 % (D).
+            The “simplified” variant divides by λ_item (legacy convention, shown for
+            comparison).<br>
+            <i>Everyday picture: how protected you are against dead detector batteries — does
+            anyone ever check them?</i></dd>
+        <dt>PMHF — Probabilistic Metric for random Hardware Failures</dt>
+        <dd>Average probability of violating the safety goal per hour. First-order = the
+            single-point+residual rate; declared mission/safety-mechanism dual-point pairs add
+            0.5·λm·λsm·T_lifetime (ISO 26262-10 §8.3.3). Targets: &lt; 10⁻⁷/h (B, C),
+            &lt; 10⁻⁸/h (D).<br>
+            <i>Everyday picture: the hourly odds of the double stroke of bad luck — the fire
+            breaking out precisely in the room whose detector is broken.</i></dd>
+        <dt>Unclassified</dt>
+        <dd>The part of λ_item not covered by classified causes. It is reported, never
+            silently classified — drive it to zero by classifying all failure modes.<br>
+            <i>Everyday picture: the rooms you have not yet checked for a detector.</i></dd>
+      </dl>
+    </div>
+  </details>`;
+  const setup = fmedaSetupHtml();
+  const d = state.fmeda;
+  if (!d) {
+    $("#tab-fmeda").innerHTML = help + setup +
+      `<p class="empty">No FMEDA computed yet — it turns on as soon as at least one cause is classified above (Save &amp; recompute).</p>`;
+    return;
+  }
+  const v = d.values, t = d.targets;
+  const pct = (x) => (x * 100).toFixed(2) + " %";
+  const pass = (ok) => t ? ` <span class="pill ${ok ? "ok" : "bad"}">${ok ? "PASS" : "FAIL"}</span>` : "";
+  const cards = [
+    { k: "λ item", tip: "Item failure rate: Σ λ_total of the components in FMEDA scope (those referenced by at least one classified cause).", v: fmt(v.lambda_item, 3) + " FIT", s: `unclassified ${fmt(v.unclassified, 3)} FIT` },
+    { k: "SPFM (Eq. C.5)", tip: "Single-Point Fault Metric = 1 − (λ_SPF+λ_RF)/λ_item. Targets: ≥90% ASIL B, ≥97% C, ≥99% D.", v: pct(v.spfm), s: t ? `ASIL ${t.asil}${pass(t.spfm_pass)}` : "no ASIL declared" },
+    { k: "LFM (Eq. C.6)", tip: "Latent-Fault Metric = 1 − λ_latent/(λ_item − λ_SPF − λ_RF). Targets: ≥60% B, ≥80% C, ≥90% D. The simplified variant (÷ λ_item) is the legacy convention, shown for comparison.", v: pct(v.lfm_iso), s: `simplified ${pct(v.lfm_simplified)}${t ? pass(t.lfm_pass) : ""}` },
+    { k: "PMHF", tip: "Average probability of safety-goal violation per hour. First-order = (λ_SPF+λ_RF)·10⁻⁹; dual-point pairs add 0.5·λm·λsm·T. Targets: <10⁻⁷/h B/C, <10⁻⁸/h D.", v: v.pmhf_per_hour.toExponential(3) + " /h",
+      s: (v.dual_point_pairs ? v.dual_point_pairs + " dual-point pair(s)" : "first-order") + (t ? pass(t.pmhf_pass) : "") },
+    { k: "λ SPF+RF (du)", tip: "Dangerous rate with no (or failed) coverage: DU causes plus the residual (1−coverage) part of DD causes. The numerator of what SPFM subtracts, and the first-order PMHF.", v: fmt(v.du, 3) + " FIT", s: `detected dangerous ${fmt(v.dd, 3)} FIT` },
+    { k: "λ latent", tip: "Safe-undetected rate: SU causes plus the undetected (1−coverage) part of SD causes. Faults that sit silent until a second fault arrives.", v: fmt(v.su_latent, 3) + " FIT", s: `safe detected ${fmt(v.sd_detected, 3)} FIT` },
+  ];
+  $("#tab-fmeda").innerHTML = help +
+    `<div class="cards">` + cards.map(c =>
+      `<div class="card"><div class="k" data-tip="${esc(c.tip)}">${c.k}</div><div class="v">${c.v}</div><div class="s">${c.s}</div></div>`).join("") + `</div>
+     <p class="muted" style="margin-bottom:16px">Definitions and citations: docs/fmeda-spec.md — SPFM/LFM per ISO 26262-5 Annex C,
+     PMHF per ISO 26262-10 §8.3.3, targets Tables 4/5/6.</p>` + setup;
+}
+
+// ---- Profile tab (mission-profile editor) ----------------------------
+const POLLUTION = ["Low", "Moderate", "High"];
+function defaultPhase(name) {
+  return { name, on_off: "ON", calendar_time_h: 8760,
+    ambient_temperature_c: 25,
+    thermal_cycling: { delta_t_c: 10, cycle_duration_h: 12, cycles_per_phase: 365, t_max_cycling_c: 30 },
+    relative_humidity_pct: 60, random_vibration_grms: 0.5,
+    saline_pollution: "Low", environmental_pollution: "Moderate",
+    application_pollution: "Low", protection_level: "Non hermetic" };
+}
+function defaultProfileWire() {
+  return { schema: "mission-profile/v1", name: "New profile",
+    process: { pi_process: 4.0 },
+    phases: [defaultPhase("Operating"),
+             Object.assign(defaultPhase("Dormant"), { on_off: "OFF", calendar_time_h: 0 })],
+    pi_application: { method: "imposed", values: [1.0, 1.0] },
+    pi_ruggedising: { method: "imposed", value: 1.7 } };
+}
+function profileWorking() {
+  if (!state.prof) state.prof = state.profile ? JSON.parse(JSON.stringify(state.profile)) : defaultProfileWire();
+  return state.prof;
+}
+function pIn(path, value, opts) {
+  // numeric/text input bound to a JSON path inside the working profile
+  const o = opts || {};
+  return `<input type="${o.text ? "text" : "number"}" step="any" value="${esc(value)}"
+    style="width:${o.w || 70}px" onchange="pSet('${path}', this.value, ${!!o.text})">`;
+}
+function pSel(path, value, options) {
+  return `<select onchange="pSet('${path}', this.value, true)">` +
+    options.map(o => `<option ${o === value ? "selected" : ""}>${o}</option>`).join("") + "</select>";
+}
+function pSet(path, value, isText) {
+  const p = profileWorking();
+  const keys = path.split(".");
+  let o = p;
+  for (let i = 0; i < keys.length - 1; i++) o = o[isNaN(keys[i]) ? keys[i] : +keys[i]];
+  o[keys.at(-1)] = isText ? value : Number(value);
+  state.profDirty = true;
+  renderProfile();
+}
+function pAddPhase() {
+  const p = profileWorking();
+  p.phases.push(defaultPhase("Phase " + (p.phases.length + 1)));
+  if (p.pi_application.method === "imposed") p.pi_application.values.push(1.0);
+  else p.pi_application.criteria.forEach(c => c.grades_per_phase.push(0));
+  state.profDirty = true; renderProfile();
+}
+function pDelPhase(i) {
+  const p = profileWorking();
+  p.phases.splice(i, 1);
+  if (p.pi_application.method === "imposed") p.pi_application.values.splice(i, 1);
+  else p.pi_application.criteria.forEach(c => c.grades_per_phase.splice(i, 1));
+  state.profDirty = true; renderProfile();
+}
+function pAppMode(mode) {
+  const p = profileWorking();
+  if (mode === "imposed") p.pi_application = { method: "imposed", values: p.phases.map(() => 1.0) };
+  else p.pi_application = { method: "detailed", criteria: [
+    "Overheating risk", "Overvoltage risk", "Mechanical shock risk", "Handling risk",
+    "Moisture exposure", "Chemical aggression", "Dust/particles", "Other aggressions",
+  ].map(name => ({ name, grades_per_phase: p.phases.map(() => 0) })) };
+  state.profDirty = true; renderProfile();
+}
+function pRugMode(mode) {
+  const p = profileWorking();
+  if (mode === "imposed") p.pi_ruggedising = { method: "imposed", value: 1.7 };
+  else p.pi_ruggedising = { method: "detailed",
+    recommendations: [7,7,7,4,4,4,7,4,4,4,4,4,4,4,4,3].map((weight, i) =>
+      ({ name: "Recommendation " + (i + 1), weight, level: "N2" })) };
+  state.profDirty = true; renderProfile();
+}
+async function pSave() {
+  const p = profileWorking();
+  try {
+    const r = await api("/api/profile", { method: "POST", body: JSON.stringify(p) });
+    state.profDirty = false; state.prof = null;
+    flash(`profile saved (${r.phases} phases)`);
+    await loadAll();
+    return true;
+  } catch (e) { flash("profile rejected: " + e.message, 15000); return false; }
+}
+async function pSaveNext() { if (await pSave()) goStep("bom"); }
+function renderProfile() {
+  const p = profileWorking();
+  const total = p.phases.reduce((s, ph) => s + Number(ph.calendar_time_h || 0), 0);
+  const totalOk = Math.abs(total - 8760) < 0.5;
+  const help = `
+  <details class="help"><summary>What the mission profile is</summary>
+    <div class="body">
+      The typical <b>year</b> of the product's life, split into phases. Each phase says whether
+      the product is powered (ON/OFF), for how many hours per year, in which thermal, humidity,
+      vibration and pollution environment. Phase hours must total <b>8760</b>. The engine also
+      needs three FIDES process factors: <b>Π_application</b> (how harsh the use is — imposed
+      per-phase values, or the Guide's 8-criterion grid graded 0/1/2 per phase),
+      <b>Π_ruggedising</b> (how much the design absorbs stress — imposed value, or the 16
+      weighted recommendations marked N1..N4) and <b>Π_process</b> (quality of the development/
+      production process, 1 = excellent … 8 = poor, Guide default 4).
+      Saving validates everything against the engine's domains
+      (T −55..125 °C, ΔT ≤ 180 °C, RH ≤ 100 %, ≤ 20 Grms) before storing.
+    </div>
+  </details>`;
+  const phaseRows = p.phases.map((ph, i) => `<tr>
+    <td>${pIn("phases." + i + ".name", ph.name, { text: true, w: 110 })}</td>
+    <td>${pSel("phases." + i + ".on_off", ph.on_off, ["ON", "OFF"])}</td>
+    <td class="num">${pIn("phases." + i + ".calendar_time_h", ph.calendar_time_h)}</td>
+    <td class="num">${pIn("phases." + i + ".ambient_temperature_c", ph.ambient_temperature_c, { w: 58 })}</td>
+    <td class="num">${pIn("phases." + i + ".thermal_cycling.delta_t_c", ph.thermal_cycling.delta_t_c, { w: 55 })}</td>
+    <td class="num">${pIn("phases." + i + ".thermal_cycling.cycle_duration_h", ph.thermal_cycling.cycle_duration_h, { w: 55 })}</td>
+    <td class="num">${pIn("phases." + i + ".thermal_cycling.cycles_per_phase", ph.thermal_cycling.cycles_per_phase, { w: 62 })}</td>
+    <td class="num">${pIn("phases." + i + ".thermal_cycling.t_max_cycling_c", ph.thermal_cycling.t_max_cycling_c, { w: 55 })}</td>
+    <td class="num">${pIn("phases." + i + ".relative_humidity_pct", ph.relative_humidity_pct, { w: 50 })}</td>
+    <td class="num">${pIn("phases." + i + ".random_vibration_grms", ph.random_vibration_grms, { w: 55 })}</td>
+    <td>${pSel("phases." + i + ".saline_pollution", ph.saline_pollution, POLLUTION)}</td>
+    <td>${pSel("phases." + i + ".environmental_pollution", ph.environmental_pollution, POLLUTION)}</td>
+    <td>${pSel("phases." + i + ".application_pollution", ph.application_pollution, POLLUTION)}</td>
+    <td>${pSel("phases." + i + ".protection_level", ph.protection_level, ["Non hermetic", "Hermetic"])}</td>
+    <td><button class="btn" onclick="pDelPhase(${i})">✕</button></td>
+  </tr>`).join("");
+
+  // Both Π_application layouts share the phase columns of the table above,
+  // in the same order.
+  const phaseHead = `<tr><th></th>${p.phases.map(ph => `<th>${esc(ph.name)}</th>`).join("")}</tr>`;
+  let appHtml;
+  if (p.pi_application.method === "imposed") {
+    appHtml = `<p class="muted">Imposed values, one per phase
+        (<a href="#" onclick="pAppMode('detailed');return false">switch to the detailed 8-criterion grid</a>):</p>
+      <table>${phaseHead}<tr><td>Π_application</td>` +
+      p.phases.map((ph, i) =>
+        `<td>${pIn("pi_application.values." + i, p.pi_application.values[i] ?? 1, { w: 60 })}</td>`).join("") +
+      `</tr></table>`;
+  } else {
+    appHtml = `<p class="muted">Detailed grid — grade each criterion per phase: 0 favourable,
+        1 moderate, 2 unfavourable
+        (<a href="#" onclick="pAppMode('imposed');return false">switch to imposed values</a>):</p>
+      <table>${phaseHead.replace("<th></th>", "<th>Criterion</th>")}` +
+      p.pi_application.criteria.map((c, ci) => `<tr><td>${esc(c.name)}</td>` +
+        c.grades_per_phase.map((g, pi2) =>
+          `<td>${pSel("pi_application.criteria." + ci + ".grades_per_phase." + pi2, String(g), ["0", "1", "2"]).replace("this.value, true", "this.value, false")}</td>`).join("") +
+        "</tr>").join("") + `</table>`;
+  }
+
+  let rugHtml;
+  if (p.pi_ruggedising.method === "imposed") {
+    rugHtml = `<p class="muted">Imposed value (Guide default 1.7 when not evaluated;
+        <a href="#" onclick="pRugMode('detailed');return false">switch to the 16 detailed recommendations</a>):
+        ${pIn("pi_ruggedising.value", p.pi_ruggedising.value, { w: 60 })}</p>`;
+  } else {
+    rugHtml = `<p class="muted">Detailed method — mark each recommendation N1 (ignored) …
+        N4 (fully applied), or NA (not applicable;
+        <a href="#" onclick="pRugMode('imposed');return false">switch to an imposed value</a>):</p>
+      <table><tr><th>Recommendation</th><th>Weight</th><th>Level</th></tr>` +
+      p.pi_ruggedising.recommendations.map((r, i) => `<tr>
+        <td>${pIn("pi_ruggedising.recommendations." + i + ".name", r.name, { text: true, w: 240 })}</td>
+        <td class="num">${r.weight}</td>
+        <td>${pSel("pi_ruggedising.recommendations." + i + ".level", r.level, ["N1", "N2", "N3", "N4", "NA"])}</td>
+      </tr>`).join("") + `</table>`;
+  }
+
+  const impProfile = importBar("profile", ".yaml,.yml", "a profile YAML (mission-profile/v1)",
+    stImported(state.inputs && state.inputs.profile,
+      state.inputs && state.inputs.profile ? `${state.inputs.profile.phases} phases` : ""));
+  $("#tab-profile").innerHTML = help + impProfile + `
+    <div class="setup" style="grid-template-columns:1fr">
+      <div class="box">
+        <h3>Profile <span data-tip="A profile is stored in the project database as YAML (schema mission-profile/v1); this editor reads and writes that document. Saving from here replaces any uploaded file (machine-formatted).">ⓘ</span></h3>
+        <p>Name ${pIn("name", p.name, { text: true, w: 240 })} &nbsp;
+           <span data-tip="Π_process reflects the maturity of the development, production and operation process: 1 = best in class, 8 = poor; the FIDES default is 4. It multiplies the whole failure rate.">Π_process</span>
+           ${pIn("process.pi_process", p.process.pi_process, { w: 55 })}</p>
+      </div>
+      <div class="box">
+        <h3>Phases <span data-tip="Each row is one phase of the typical year. Hours must total 8760. ΔT/duration/cycles/Tmax describe the thermal cycling seen in that phase (drives solder fatigue); humidity and vibration drive the Peck and Grms terms; pollution and protection drive the chemical term.">ⓘ</span>
+            — total <b style="color:${totalOk ? "var(--ok)" : "var(--bad)"}">${total}</b> / 8760 h</h3>
+        <table>
+          <tr><th>Name</th><th>ON/OFF</th><th class="num">Hours</th><th class="num">T °C</th>
+              <th class="num" data-tip="Thermal-cycling amplitude in the phase, °C.">ΔT</th>
+              <th class="num" data-tip="Duration of one cycle, hours.">θ h</th>
+              <th class="num" data-tip="Number of cycles in the phase per year.">Cycles</th>
+              <th class="num" data-tip="Maximum temperature reached during cycling, °C.">Tmax</th>
+              <th class="num">RH %</th><th class="num">Grms</th>
+              <th data-tip="Saline pollution of the environment (sea proximity).">Saline</th>
+              <th data-tip="Environmental pollution level (industrial, urban…).">Envir.</th>
+              <th data-tip="Pollution generated by the application itself.">Applic.</th>
+              <th data-tip="Hermetic = the product is sealed against the environment; the chemical/humidity terms are reduced accordingly.">Protection</th><th></th></tr>
+          ${phaseRows}
+        </table>
+        <p style="margin-top:8px"><button class="btn" onclick="pAddPhase()">+ Add phase</button></p>
+      </div>
+      <div class="box"><h3>Π_application <span data-tip="How harsh the product's use is. Either imposed values ≥ 1 per phase, or the Guide's detailed method: 8 weighted criteria graded 0/1/2 per phase, combined as (Σ weight·mark)/66.">ⓘ</span></h3>${appHtml}</div>
+      <div class="box"><h3>Π_ruggedising <span data-tip="How much the design absorbs environmental stress. Either an imposed value (1.7 default) or the Guide's 16 weighted recommendations marked N1..N4 (NA removes a recommendation from both sums): Π = e^(0.7·(1−grade)).">ⓘ</span></h3>${rugHtml}</div>
+    </div>`;
+  renderActionBar();
+}
+
+// ---- Structure & Causes tabs (functions & components -> modes & causes)
+function defWorking() { return state.def; }
+function dSet() { state.defDirty = true; renderStructure(); renderCauses(); renderFmeda(); renderStepper(); }
+function slug(s) { return String(s).trim().replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "x"; }
+function dAddBlock() {
+  const name = $("#nb-name").value.trim(); if (!name) { flash("block name?"); return; }
+  const d = defWorking();
+  const id = "B-" + slug(name);
+  if (d.blocks.some(b => b.id === id)) { flash("block exists"); return; }
+  d.blocks.push({ id, name, description: "" }); dSet();
+}
+function dAddFunction() {
+  const name = $("#nf-name").value.trim(); const block = $("#nf-block").value;
+  if (!name || !block) { flash("function name and block?"); return; }
+  const d = defWorking();
+  const id = block + ".F-" + slug(name);
+  if (d.functions.some(f => f.id === id)) { flash("function exists"); return; }
+  d.functions.push({ id, block_id: block, name }); dSet();
+}
+function dDelBlock(id) {
+  const d = defWorking();
+  if (d.functions.some(f => f.block_id === id)) { flash("block has functions — remove them first"); return; }
+  d.blocks = d.blocks.filter(b => b.id !== id); dSet();
+}
+function dDelFunction(id) {
+  const d = defWorking();
+  if (d.failure_modes.some(m => m.function_id === id)) { flash("function has failure modes — remove them first"); return; }
+  d.functions = d.functions.filter(f => f.id !== id); dSet();
+}
+function dAddMode() {
+  const fid = $("#nm-func").value, name = $("#nm-name").value.trim();
+  const effect = $("#nm-effect").value.trim(), sev = parseInt($("#nm-sev").value, 10);
+  if (!fid || !name) { flash("function and mode name?"); return; }
+  const d = defWorking();
+  const id = fid + ".M-" + slug(name);
+  if (d.failure_modes.some(m => m.id === id)) { flash("mode exists"); return; }
+  d.failure_modes.push({ id, function_id: fid, name, effect: effect || "unspecified",
+    severity: Number.isNaN(sev) ? 5 : Math.min(10, Math.max(1, sev)) });
+  dSet();
+}
+function dDelMode(id) {
+  const d = defWorking();
+  if (d.causes.some(c => c.mode_id === id)) { flash("mode has causes — remove them first"); return; }
+  d.failure_modes = d.failure_modes.filter(m => m.id !== id); dSet();
+}
+function dDelCause(id) {
+  const d = defWorking();
+  d.causes = d.causes.filter(c => c.id !== id); dSet();
+}
+function dGenerate() {
+  const mid = $("#gc-mode").value;
+  const refs = Array.from($("#gc-comps").selectedOptions).map(o => o.value);
+  if (!mid || !refs.length) { flash("pick a failure mode and at least one component"); return; }
+  const d = defWorking();
+  const byRef = Object.fromEntries(state.bomList.map(b => [b.reference, b]));
+  let added = 0;
+  for (const ref of refs) {
+    const family = (byRef[ref] || {}).family || "";
+    const modes = (state.catalogue.families[family]) || state.catalogue.fallback;
+    for (const cm of modes) {
+      const id = mid + ".C-" + slug(ref + "-" + cm.mode);
+      if (d.causes.some(c => c.id === id)) continue;
+      d.causes.push({ id, mode_id: mid, name: `${ref} ${cm.mode}`,
+        components: [{ reference: ref, share: cm.share }],
+        prevention_control: "", detection_control: "", detection: 5,
+        provenance: "Human", fmeda: null });
+      added++;
+    }
+  }
+  flash(`${added} cause(s) generated from the reference catalogue — review shares and Detection, then Save definition`);
+  dSet();
+}
+async function dSave() {
+  const d = defWorking();
+  try {
+    const r = await api("/api/fmea/definition", { method: "POST", body: JSON.stringify(d) });
+    state.defDirty = false;
+    flash(`definition saved (${r.blocks} blocks, ${r.functions} functions, ${r.causes} causes) — press Recompute`);
+    await loadAll();
+    return true;
+  } catch (e) { flash("definition rejected: " + e.message, 15000); return false; }
+}
+async function dSaveNext(next) { if (await dSave()) goStep(next); }
+
+function renderStructure() {
+  const d = defWorking();
+  const help = `
+  <details class="help"><summary>How the structure tab works</summary>
+    <div class="body">
+      Describe the design top-down: <b>blocks</b> (subsystems) → <b>functions</b> (what each
+      block must do) → <b>failure modes</b> (how a function can fail, with the Severity of its
+      effect on the system). This is pure structure — no numbers are computed from it yet.
+      When the modes exist, move to the <b>Causes</b> tab to link the components of the BOM to
+      each mode. Nothing touches the project database until <b>Save definition</b>.</div>
+  </details>`;
+  if (!d) { $("#tab-structure").innerHTML = help + `<p class="empty">Loading…</p>`; return; }
+  const funcOpts = d.functions.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("");
+  const impFmea = importBar("fmea", ".yaml,.yml", "an FMEA YAML (fmea/v1)",
+    stImported(state.inputs && state.inputs.fmea,
+      state.inputs && state.inputs.fmea ? `${state.inputs.fmea.causes} causes` : ""));
+  $("#tab-structure").innerHTML = help + impFmea + `
+  <div class="setup">
+    <div class="box">
+      <h3>Blocks <span data-tip="Subsystems of the design (power supply, control, communication…). Purely structural: they group functions.">ⓘ</span></h3>
+      <table>
+        <tr><th>Name</th><th>Id</th><th></th></tr>
+        ${d.blocks.map(b => `<tr><td>${esc(b.name)}</td><td class="muted">${esc(b.id)}</td>
+          <td class="act"><button class="btn" onclick="dDelBlock('${esc(b.id)}')">✕</button></td></tr>`).join("")}
+        <tr><td><input type="text" id="nb-name" placeholder="e.g. Power supply" style="width:95%"></td>
+            <td></td>
+            <td class="act"><button class="btn" onclick="dAddBlock()">+ Add</button></td></tr>
+      </table>
+    </div>
+    <div class="box">
+      <h3>Functions <span data-tip="What a block must do, in the users' terms ('provide the 5V rail', 'measure wheel speed'). Failure modes hang off functions.">ⓘ</span></h3>
+      <table>
+        <tr><th>Name</th><th>Block</th><th></th></tr>
+        ${d.functions.map(f => `<tr><td>${esc(f.name)}</td>
+          <td class="muted">${esc((d.blocks.find(b => b.id === f.block_id) || {}).name || f.block_id)}</td>
+          <td class="act"><button class="btn" onclick="dDelFunction('${esc(f.id)}')">✕</button></td></tr>`).join("")}
+        <tr><td><input type="text" id="nf-name" placeholder="e.g. Provide 5V rail" style="width:95%"></td>
+            <td><select id="nf-block">${d.blocks.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></td>
+            <td class="act"><button class="btn" onclick="dAddFunction()">+ Add</button></td></tr>
+      </table>
+    </div>
+    <div class="box">
+      <h3>Failure modes <span data-tip="How a function fails as seen from outside (no output, wrong output, intermittent…), with the effect on the system and its Severity 1–10.">ⓘ</span></h3>
+      <table>
+        <tr><th>Name</th><th>Effect</th><th class="num">S</th><th>Function</th><th></th></tr>
+        ${d.failure_modes.map(x => `<tr><td>${esc(x.name)}</td><td class="muted">${esc(x.effect)}</td>
+          <td class="num">${x.severity}</td>
+          <td class="muted">${esc((d.functions.find(f => f.id === x.function_id) || {}).name || x.function_id)}</td>
+          <td class="act"><button class="btn" onclick="dDelMode('${esc(x.id)}')">✕</button></td></tr>`).join("")}
+        <tr><td><input type="text" id="nm-name" placeholder="mode name" style="width:95%"></td>
+            <td><input type="text" id="nm-effect" placeholder="effect" style="width:95%"></td>
+            <td class="num"><input type="number" id="nm-sev" min="1" max="10" value="5" style="width:48px"></td>
+            <td><select id="nm-func">${funcOpts}</select></td>
+            <td class="act"><button class="btn" onclick="dAddMode()">+ Add</button></td></tr>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderCauses() {
+  const d = defWorking();
+  const help = `
+  <details class="help"><summary>How the causes tab works</summary>
+    <div class="body">
+      A <b>cause</b> links a failure mode (from the FMEA structure step) to the component failures
+      that produce it. Pick a failure mode, select the involved components, and <b>Generate
+      causes</b> creates one cause per component failure mode with the standard share
+      distributions (open/short/drift — NAVSEA/RAC reference data; families without a specific
+      table get a single whole-component cause). Review the shares and Detection afterwards —
+      they are deterministic defaults, not judgements. The λ→Occurrence mapping card is
+      mandatory: replace the example thresholds with your company rule and cite it in the
+      source field. Everything is a proposal until <b>Save &amp; continue</b>; the Compute step then
+      derives each cause's λ, Occurrence and RPN.</div>
+  </details>`;
+  if (!d) { $("#tab-causes").innerHTML = help + `<p class="empty">Loading…</p>`; return; }
+  const m = d.occurrence_mapping;
+  const modeOpts = d.failure_modes.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc((d.functions.find(f => f.id === x.function_id) || {}).name || x.function_id)})</option>`).join("");
+  const compOpts = state.bomList.map(b => `<option value="${esc(b.reference)}">${esc(b.reference)} — ${esc(b.family)} ${esc(b.subtype)}</option>`).join("");
+  $("#tab-causes").innerHTML = help + `
+  <div class="setup">
+    <div class="box">
+      <h3>Generate causes <span data-tip="Pick a failure mode and the components involved in that function: one cause per component failure mode is created with the reference share distribution (open/short/drift). Review shares, Detection and FMEDA afterwards — these are deterministic defaults, not judgements.">ⓘ</span></h3>
+      ${d.failure_modes.length ? `
+      <label>Failure mode</label><select id="gc-mode" style="width:100%">${modeOpts}</select>
+      <label>Involved components (Ctrl-click for multiple)</label>
+      <select id="gc-comps" multiple size="8" style="width:100%">${compOpts}</select>
+      <p style="margin-top:8px"><button class="btn" onclick="dGenerate()">Generate causes from catalogue</button></p>`
+      : '<p class="muted">no failure modes yet — create them in the FMEA structure step first</p>'}
+    </div>
+    <div class="box">
+      <h3>Causes (${d.causes.length}) <span data-tip="Every cause links components with a failure-mode share; its λ and derived Occurrence appear in the Compute &amp; results step. Detection and controls are edited there (Edit judgments); safety classifications live in the FMEDA step.">ⓘ</span></h3>
+      <div style="max-height:340px;overflow:auto">
+      ${d.causes.length ? `<table>
+        <tr><th>Cause</th><th>Failure mode</th><th>Components · share</th><th></th></tr>
+        ${d.causes.map(c => `<tr><td>${esc(c.name)}</td>
+          <td class="muted">${esc((d.failure_modes.find(x => x.id === c.mode_id) || {}).name || c.mode_id)}</td>
+          <td class="muted">${c.components.map(l => esc(l.reference) + " " + l.share).join(", ")}</td>
+          <td class="act"><button class="btn" onclick="dDelCause('${esc(c.id)}')">✕</button></td></tr>`).join("")}
+      </table>` : '<p class="muted">none yet</p>'}
+      </div>
+    </div>
+    <div class="box">
+      <h3>λ→Occurrence mapping <span data-tip="Mandatory. λ becomes a probability of failure over the service life (ppm = (1−e^(−λ·T))·10⁶), then these thresholds map ppm to the Occurrence class 1–10. The thresholds are YOUR calibration — the tool never ships a standards table; cite the company rule in the source field.">ⓘ</span></h3>
+      <label>Source (company rule this encodes)</label>
+      <input type="text" style="width:100%" value="${esc(m.source)}" onchange="state.def.occurrence_mapping.source=this.value;dSet()">
+      <label data-tip="Service life used to convert the hourly rate into a probability of failure over the product's life.">Service life [h]</label>
+      <p>
+        <input type="number" step="any" style="width:110px" value="${m.service_life_hours}"
+          onchange="state.def.occurrence_mapping.service_life_hours=Number(this.value);dSet()">
+        <span class="muted">≈ ${(m.service_life_hours / 8760).toFixed(1)} years</span>
+      </p>
+      ${(() => {
+        const T = Number(m.service_life_hours) || 0;
+        const fitEq = (ppm) => {
+          const p = Number(ppm) / 1e6;
+          if (!T || !(p > 0) || p >= 1) return "—";
+          return (-Math.log(1 - p) / T * 1e9).toFixed(2);
+        };
+        const rows = m.thresholds.map((t, i) => {
+          const bad = i > 0 && Number(t[1]) >= Number(m.thresholds[i - 1][1]);
+          return `<tr${bad ? ' style="color:var(--bad)"' : ""}>
+            <td>O${t[0]}</td>
+            <td class="num"><input type="number" step="any" style="width:96px" value="${t[1]}"
+              onchange="state.def.occurrence_mapping.thresholds[${i}][1]=Number(this.value);dSet()"></td>
+            <td class="num muted">${fitEq(t[1])}</td>
+            <td class="muted">${bad ? "must be below the row above" : ""}</td>
+          </tr>`;
+        }).join("");
+        return `<table style="margin-top:6px">
+          <tr><th data-tip="Occurrence class assigned when the failure probability reaches the row's threshold.">O class</th>
+              <th class="num" data-tip="Minimum failure probability over the service life, in parts per million, that puts a cause in this class. Rows must decrease going down.">min ppm over life</th>
+              <th class="num" data-tip="The failure rate that produces exactly that ppm over the service life: λ = −ln(1−ppm/10⁶)/T. Computed for orientation only — the stored rule is the ppm column.">≈ λ [FIT]</th>
+              <th></th></tr>
+          ${rows}
+          <tr><td>O1</td><td class="num muted">below ${m.thresholds.length ? m.thresholds[m.thresholds.length - 1][1] : "—"}</td>
+              <td class="num muted"></td><td class="muted">everything quieter lands here</td></tr>
+        </table>`;
+      })()}
+    </div>
+  </div>`;
+}
+
+function renderResultsActions() {
+  $("#res-actions").innerHTML = `
+  <div style="display:flex;gap:10px;margin:0 0 16px">
+    ${state.editing
+      ? `<button class="btn" onclick="saveEdits()" style="border-color:var(--ok)"
+           data-tip="Store the edited Severity/Detection judgments into the FMEA document and recompute.">Save edits &amp; recompute</button>
+         <button class="btn" onclick="toggleEdit()">Cancel editing</button>`
+      : `<button class="btn" onclick="toggleEdit()"
+           data-tip="Edit the analyst-judgment fields in the FMEA table below: Severity, Detection, detection control and FMEDA classification.">Edit judgments</button>`}
+  </div>`;
+}
+
+function render() { renderStepProject(); renderProfile(); renderStepBom(); renderStructure(); renderCauses(); renderResultsActions(); renderComponents(); renderFmea(); renderFmeda(); renderStepper(); }
+
+// ---- actions ---------------------------------------------------------
+async function loadAll() {
+  try {
+    const [project, inputs, lambda, fmea, fmeda, profile, bomList, def, catalogue] = await Promise.all([
+      api("/api/project"), api("/api/inputs"), api("/api/lambda"), api("/api/fmea"), api("/api/fmeda"),
+      api("/api/profile"), api("/api/bom"), api("/api/fmea/definition"), api("/api/catalogue"),
+    ]);
+    $("#pname").textContent = project.name || "fmea-forge (new project)";
+    $("#psys").textContent = project.lambda_system_fit != null
+      ? "λ = " + fmt(project.lambda_system_fit, 3) + " FIT" : "not computed yet";
+    $("#pengine").textContent = project.engine + " · " + project.methodology;
+    $("#pconf").textContent = project.confidentiality ? "confidentiality: " + project.confidentiality : "";
+    $("#pmtbf").textContent = project.lambda_system_fit > 0
+      ? "MTBF " + Math.round(1e9 / project.lambda_system_fit).toLocaleString("en") + " h" : "";
+    $("#foot").textContent = "© 2026 Alessandro Berruti · fmea-forge v" + (project.version || "?")
+      + " · " + project.methodology;
+    state.inputs = inputs; state.lambda = lambda; state.fmea = fmea; state.fmeda = fmeda;
+    state.profile = profile; state.bomList = bomList; state.catalogue = catalogue;
+    if (!state.profDirty) state.prof = null; // re-seed the editor from the stored doc
+    if (!state.def || !state.defDirty) state.def = def;
+    render();
+  } catch (e) { flash("load failed: " + e.message); }
+}
+async function recompute() {
+  flash("computing…", 60000);
+  try {
+    const r = await api("/api/compute", { method: "POST" });
+    flash(r.summary);
+    await loadAll();
+  } catch (e) { flash("compute failed: " + e.message); }
+}
+function toggleEdit() {
+  state.editing = !state.editing;
+  render();
+}
+async function saveEdits() {
+  const modes = {}, causes = {};
+  document.querySelectorAll("#res-fmea [data-kind]").forEach(el => {
+    const id = el.dataset.id, field = el.dataset.field;
+    const bag = el.dataset.kind === "mode" ? (modes[id] ||= { id }) : (causes[id] ||= { id });
+    bag[field] = el.value;
+  });
+  const original = Object.fromEntries(state.fmea.causes.map(c => [c.id, c]));
+  const modeSev = {};
+  state.fmea.causes.forEach(c => { modeSev[c.mode_id] = c.severity; });
+  const payload = { modes: [], causes: [] };
+  for (const m of Object.values(modes)) {
+    const sev = parseInt(m.severity, 10);
+    if (!Number.isNaN(sev) && sev !== modeSev[m.id]) payload.modes.push({ id: m.id, severity: sev });
+  }
+  for (const c of Object.values(causes)) {
+    const o = original[c.id]; if (!o) continue;
+    const out = { id: c.id };
+    const det = parseInt(c.detection, 10);
+    if (!Number.isNaN(det) && det !== o.detection) out.detection = det;
+    if (c.detection_control !== undefined && c.detection_control !== o.detection_control)
+      out.detection_control = c.detection_control;
+    const oc = o.fmeda ? o.fmeda.classification : "";
+    const ocov = o.fmeda && o.fmeda.coverage != null ? String(o.fmeda.coverage) : "";
+    if (c.fmeda_class !== undefined && (c.fmeda_class !== oc || (c.fmeda_cov ?? "") !== ocov)) {
+      out.fmeda = c.fmeda_class === "" ? null : {
+        classification: c.fmeda_class,
+        coverage: c.fmeda_cov === "" ? null : parseFloat(c.fmeda_cov),
+        mechanism: o.fmeda ? o.fmeda.mechanism : "",
+      };
+    }
+    if (Object.keys(out).length > 1) payload.causes.push(out);
+  }
+  if (!payload.modes.length && !payload.causes.length) { flash("no changes"); return; }
+  flash("saving…", 60000);
+  try {
+    const r = await api("/api/edit", { method: "POST", body: JSON.stringify(payload) });
+    state.editing = false;
+    flash(r.summary);
+    await loadAll();
+  } catch (e) { flash("save failed: " + e.message); }
+}
+async function exportXlsx() {
+  try {
+    const r = await api("/api/export", { method: "POST", body: "{}" });
+    flash("workbook written to " + r.path);
+  } catch (e) { flash("export failed: " + e.message); }
+}
+
+// Whole-project bundle: everything the database stores, as one JSON file
+// you can archive, send, and open again from the File menu.
+async function exportProject() {
+  try {
+    const b = await api("/api/bundle");
+    const blob = new Blob([JSON.stringify(b, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (String(b.name || "project").replace(/[^A-Za-z0-9._-]+/g, "_")) + ".fmea-forge.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    flash("project bundle downloaded");
+  } catch (e) { flash("project export failed: " + e.message); }
+}
+function importProject(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const r = await api("/api/bundle", { method: "POST", body: reader.result });
+      state.step = null; state.prof = null; state.def = null;
+      state.profDirty = state.defDirty = false;
+      flash("project loaded (" + r.loaded.join(", ") + ") — press Compute to refresh the results");
+      await loadAll();
+    } catch (e) { flash("open project failed: " + e.message, 15000); }
+    input.value = "";
+  };
+  reader.readAsText(file);
+}
+loadAll();
+</script>
+</body>
+</html>

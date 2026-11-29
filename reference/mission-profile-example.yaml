@@ -1,0 +1,150 @@
+# Example mission profile: a fictional industrial monitoring gateway,
+# wall-mounted in a factory hall, powered on working days, stored or in
+# transit for the rest of the year. Twelve phases, hours total 8760.
+schema: mission-profile/v1
+name: "Industrial gateway - example year"
+
+process:
+  pi_process: 4.0        # FIDES default when the process audit is not done
+
+phases:
+  - name: "Power-up"
+    on_off: "ON"
+    calendar_time_h: 100
+    ambient_temperature_c: 30
+    thermal_cycling: { delta_t_c: 25, cycle_duration_h: 0.5, cycles_per_phase: 200, t_max_cycling_c: 45 }
+    relative_humidity_pct: 55
+    random_vibration_grms: 0.3
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Moderate"
+    protection_level: "Non hermetic"
+  - name: "Day duty"
+    on_off: "ON"
+    calendar_time_h: 3000
+    ambient_temperature_c: 45
+    thermal_cycling: { delta_t_c: 10, cycle_duration_h: 12, cycles_per_phase: 250, t_max_cycling_c: 50 }
+    relative_humidity_pct: 50
+    random_vibration_grms: 0.5
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Moderate"
+    protection_level: "Non hermetic"
+  - name: "Night duty"
+    on_off: "ON"
+    calendar_time_h: 2000
+    ambient_temperature_c: 35
+    thermal_cycling: { delta_t_c: 8, cycle_duration_h: 12, cycles_per_phase: 200, t_max_cycling_c: 40 }
+    relative_humidity_pct: 55
+    random_vibration_grms: 0.4
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Idle powered"
+    on_off: "ON"
+    calendar_time_h: 1000
+    ambient_temperature_c: 30
+    thermal_cycling: { delta_t_c: 5, cycle_duration_h: 24, cycles_per_phase: 40, t_max_cycling_c: 33 }
+    relative_humidity_pct: 55
+    random_vibration_grms: 0.2
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Maintenance"
+    on_off: "OFF"
+    calendar_time_h: 60
+    ambient_temperature_c: 25
+    thermal_cycling: { delta_t_c: 10, cycle_duration_h: 2, cycles_per_phase: 30, t_max_cycling_c: 30 }
+    relative_humidity_pct: 50
+    random_vibration_grms: 1.0
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Warm storage"
+    on_off: "OFF"
+    calendar_time_h: 800
+    ambient_temperature_c: 30
+    thermal_cycling: { delta_t_c: 6, cycle_duration_h: 24, cycles_per_phase: 33, t_max_cycling_c: 34 }
+    relative_humidity_pct: 60
+    random_vibration_grms: 0.1
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Cold storage"
+    on_off: "OFF"
+    calendar_time_h: 500
+    ambient_temperature_c: 5
+    thermal_cycling: { delta_t_c: 8, cycle_duration_h: 24, cycles_per_phase: 20, t_max_cycling_c: 10 }
+    relative_humidity_pct: 70
+    random_vibration_grms: 0.1
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Road transport"
+    on_off: "OFF"
+    calendar_time_h: 100
+    ambient_temperature_c: 15
+    thermal_cycling: { delta_t_c: 15, cycle_duration_h: 4, cycles_per_phase: 25, t_max_cycling_c: 25 }
+    relative_humidity_pct: 65
+    random_vibration_grms: 2.0
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Summer peak"
+    on_off: "ON"
+    calendar_time_h: 400
+    ambient_temperature_c: 55
+    thermal_cycling: { delta_t_c: 12, cycle_duration_h: 12, cycles_per_phase: 35, t_max_cycling_c: 62 }
+    relative_humidity_pct: 45
+    random_vibration_grms: 0.5
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Moderate"
+    protection_level: "Non hermetic"
+  - name: "Winter duty"
+    on_off: "ON"
+    calendar_time_h: 500
+    ambient_temperature_c: 10
+    thermal_cycling: { delta_t_c: 12, cycle_duration_h: 12, cycles_per_phase: 45, t_max_cycling_c: 18 }
+    relative_humidity_pct: 65
+    random_vibration_grms: 0.5
+    saline_pollution: "Low"
+    environmental_pollution: "Moderate"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Standby"
+    on_off: "ON"
+    calendar_time_h: 200
+    ambient_temperature_c: 25
+    thermal_cycling: { delta_t_c: 4, cycle_duration_h: 24, cycles_per_phase: 8, t_max_cycling_c: 27 }
+    relative_humidity_pct: 55
+    random_vibration_grms: 0.2
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+  - name: "Weekend off"
+    on_off: "OFF"
+    calendar_time_h: 100
+    ambient_temperature_c: 20
+    thermal_cycling: { delta_t_c: 5, cycle_duration_h: 24, cycles_per_phase: 4, t_max_cycling_c: 23 }
+    relative_humidity_pct: 55
+    random_vibration_grms: 0.1
+    saline_pollution: "Low"
+    environmental_pollution: "Low"
+    application_pollution: "Low"
+    protection_level: "Non hermetic"
+
+pi_application:
+  method: imposed
+  values: [2.0, 2.0, 2.0, 1.5, 2.5, 1.0, 1.0, 3.0, 2.0, 2.0, 1.5, 1.0]
+
+pi_ruggedising:
+  method: imposed
+  value: 1.7

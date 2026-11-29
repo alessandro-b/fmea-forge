@@ -1,0 +1,18 @@
+[package]
+name = "fides-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# default-features = false keeps serde out of the calculation path
+# (brief section 2.1 / model crate feature notes).
+model = { path = "../model", default-features = false }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# Tests re-enable model's serde feature to reuse the wire schema for the
+# reference profile; the library build itself stays serde-free.
+model = { path = "../model", features = ["serde"] }
+proptest = { workspace = true }
+serde_yaml = { workspace = true }
+serde = { workspace = true }

@@ -1,0 +1,10 @@
+reference,family,subtype,appendix,placement,quantity,qa_manufacturer,qa_component,ra_component,epsilon,pins,elements,network_size,layers,connections,contacts,mating_cycles_per_year,t_max_manufacturer_c,n_dt,n_st,switch_type,pi_process_asic,rise_c,p_ratio,v_ratio,i_ratio,u_ratio,manoeuvres_per_hour,i_out_ratio
+R1,ECRE,ECRE_06,,digital-non-interface,10,2,2,2,3,,,,,,,,,,,,,,0.3,,,,,
+C1,ECCC,ECCC_03,,digital-interface,4,2,2,2,3,,,,,,,,,,,,,,,0.2,,,,
+C2,ECAC,ECAC_02,,analog-power-interface,1,2,2,2,3,,,,,,,,,,,,,,,0.22,,,,
+U1,ECIC,ECIC_06,ECIC_59,digital-non-interface,1,2,2,2,3,100,,,,,,,,,,,,20,,,,,,
+D1,ECDS,ECDS_02,ECDS_12,analog-low-non-interface,2,2,2,2,3,,1,,,,,,,,,,,10,,,,,,
+L1,ECIN,ECIN_02,,analog-power-non-interface,1,2,2,2,3,,,,,,,,,,,,,10,,,,,,
+X1,ECPZ,ECPZ_04,,analog-low-non-interface,1,2,2,2,3,,,,,,,,125,,,,,,,,,,0;0;0.1;0.1;0;0;0.1;0.1;0;0;0.1;0.1,
+CN1,ECCO,ECCO_03,ECCO_07,fixed,1,2,2,2,3,,,,,,26,2,,,,,,0;0;10;10;0;0;10;10;0;0;10;10,,,,,,
+PCB,ECPC,ECPC_01,ECPC_09,fixed,1,2,2,,2,,,,4,1000,,,,,,,,,,,,,,

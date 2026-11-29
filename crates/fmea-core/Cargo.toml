@@ -1,0 +1,14 @@
+[package]
+name = "fmea-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# Pure deterministic FMEA computations (lambda -> Occurrence, RPN) over the
+# model vocabulary. No I/O, no serde — same purity rules as fides-core
+# (brief section 2.1: O derivation and RPN belong to the deterministic core).
+model = { path = "../model", default-features = false }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

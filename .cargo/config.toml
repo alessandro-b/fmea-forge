@@ -1,0 +1,13 @@
+# Deterministic linking (see docs/decisions.md, ADR "Linker pin").
+#
+# On x86_64-pc-windows-gnu, transcendental functions (pow/exp/ln) resolve at
+# LINK time from the toolchain's libm. rustc's bundled self-contained MinGW
+# ships a different libm build than the winlibs MinGW this project's golden
+# files and insta snapshots were validated against — the difference is ~1 ULP
+# on pow/exp results, which breaks the bit-for-bit reproducibility mandate.
+#
+# Requiring `gcc` as the linker makes a missing/wrong toolchain a LOUD build
+# error instead of a silent 1-ULP drift. Put the winlibs MinGW bin directory
+# on PATH (scripts/ci.ps1 re-reads the user environment, which includes it).
+[target.x86_64-pc-windows-gnu]
+linker = "gcc"
